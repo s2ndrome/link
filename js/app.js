@@ -233,10 +233,10 @@ $('#blood').append(...['A', 'B', 'O', 'AB'].map(b => el('button', { class: 'btn'
   try { navigator.audioSession.type = 'playback'; } catch {}           // 아이폰 무음 모드에서도 음악처럼 나오게
   let draft; try { draft = parent !== window && parent.SITE_DRAFT; } catch {}
   const auto = S.bgm.auto && !draft && !quiet();
-  if (yt) {                                                             // 유튜브 재생창. 못 트는 영상이면 내장 음악으로
-    const f = el('iframe', { class: 'tube', title: '유튜브 배경음악', allow: 'autoplay; encrypted-media', referrerpolicy: 'strict-origin-when-cross-origin', src: `https://www.youtube.com/embed/${yt}?enablejsapi=1&playsinline=1&rel=0&loop=1&playlist=${yt}` + (ROOT ? '&origin=' + encodeURIComponent(location.origin) : '') });
+  if (yt) {                                                             // 유튜브 재생창은 안 보이게 두고 소리만. 못 트는 영상이면 내장 음악으로
+    const f = el('iframe', { class: 'tube', title: '유튜브 배경음악', tabindex: -1, 'aria-hidden': 'true', allow: 'autoplay; encrypted-media', referrerpolicy: 'strict-origin-when-cross-origin', src: `https://www.youtube.com/embed/${yt}?enablejsapi=1&playsinline=1&rel=0&loop=1&playlist=${yt}` + (ROOT ? '&origin=' + encodeURIComponent(location.origin) : '') });
     const fail = () => { if (!yt) return; const go = on || want; yt = ''; on = want = false; f.remove(); lcd(name); show(); if (go) toggle(); };
-    btn.before(f);
+    document.body.append(f);
     const old = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { old?.(); if (!yt) return;
       tube = new YT.Player(f, { events: {
         onReady: () => { ready = true; lcd(tube.getVideoData?.().title || 'BGM'); if (want || (auto && !quiet())) tube.playVideo(); if (want) { want = false; setTimeout(() => show(), 1500); } },
