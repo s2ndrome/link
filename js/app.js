@@ -39,12 +39,11 @@ const save = (kind, f) => {
   if (Object.values(o).some(v => !v)) return;
   store.set(kind, [{ id: Date.now().toString(36), date: day(), mine: true, ...o }, ...store.get(kind, [])]); store.set('draft-' + page()[0], {}); draw();
 };
-const PETS = ['assets/stickers/my-dog.png', 'assets/gif/my-cat.gif'];   // 선반 1, 2번째 칸에서 자는 친구들
 const VIEW = {
   home: () => { const lace = S.themes[theme].kind === 'lace'; return el('div', { class: 'letter' }, el('div', { class: 'paper' },
     el('h1', {}, img(`assets/themes/${theme}/title.png`, TITLE_W[theme], S.themes[theme].title)),
-    el('ol', { class: 'list' }, ...S.links.map((l, i) => el('li', {}, el('a', { href: l.url, target: '_blank', rel: 'noopener' }, el('span', { class: 'n' }, mark(i)), el('span', { class: 't', text: l.name }), el('span', { class: 'd', text: l.desc })), lace && PETS[i] ? el('img', { class: 'pet', src: A(PETS[i]), alt: '' }) : null))),
-    lace ? el('img', { class: 'rbn tint', src: A('assets/gif/my-ribbon.gif'), alt: '' }) : null, ...(lace ? ['c1', 'c2'].map(c => el('img', { class: 'clv tint ' + c, src: A('assets/stickers/my-clover.png'), alt: '' })) : []),
+    el('ol', { class: 'list' }, ...S.links.map((l, i) => el('li', {}, el('a', { href: l.url, target: '_blank', rel: 'noopener' }, el('span', { class: 'n' }, mark(i)), el('span', { class: 't', text: l.name }), el('span', { class: 'd', text: l.desc }))))),
+    ...(lace ? ['c1', 'c2'].map(c => el('img', { class: 'clv tint ' + c, src: A('assets/stickers/my-clover.png'), alt: '' })) : []),
     el('div', { class: 'doll' }, el('img', { src: doll(), alt: '내 캐릭터' })))); },
   profile: () => card('profile', '프로필', el('div', { class: 'pf' }, el('img', { src: doll(), alt: '내 캐릭터' }), el('dl', {}, ...S.profile.map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: v })))))),
   diary: () => card('diary', '다이어리',
