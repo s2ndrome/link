@@ -41,7 +41,7 @@ window.SITE = {
   ],
   "links": [
     {
-      "name": "zzunsta",
+      "name": "쭌별",
       "desc": "쭌친들이 모이는 곳. 쭌친의 숲...",
       "url": "",
       "show": true,
@@ -206,5 +206,6 @@ window.SITE = {
     "w": 0.5435,
     "h": 0.484,
     "r": 0.7683
-  }
+  },
+  "profilePic": ""
 };
