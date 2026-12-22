@@ -13,8 +13,8 @@ window.lacePaper = (() => {
   const wave = (P, n, m, h) => { const t = []; for (let k = 0; k < n; k++) for (let j = 0; j < m; j++) t.push(at(P, (k + j / m) / n, h * sin(PI * j / m) ** .7)); t.push(t[0]); return `M${P2(t[0])}${arcs(t)}Z`; };
   const seq = (n, fn) => Array.from({ length: n }, (_, k) => fn(k)).join('');
   /* 비밀번호 창: 도트로 찍은 흰 레이스 테두리 (고리 안에 하트, 구슬, 바느질선, 겹줄). 한 칸 = 화면 2px */
-  window.laceNote = skin => {
-    const c = C[skin] || C.laceblue, nx = 8, ny = 7, K = 12, W = K * 2 + 20 * nx, H = K * 2 + 20 * ny, line = new Set(), white = new Set();
+  window.laceNote = (skin, nx = 8, ny = 7) => {
+    const c = C[skin] || C.laceblue, K = 12, W = K * 2 + 20 * nx, H = K * 2 + 20 * ny, line = new Set(), white = new Set();
     const HEART = ['.##.##.', '#..#..#', '#.....#', '.#...#.', '..#.#..', '...#...'], half = [[8, 0], [9, 0], [10, 0], [6, 1], [7, 1], [5, 2], [4, 3], [4, 4], [4, 5], [2, 6], [3, 6], [4, 6], [1, 7], [3, 8], [4, 8], [2, 9], [5, 9], [2, 10], [5, 10], [3, 11], [4, 11]];
     const motif = [...half, ...half.map(([x, y]) => [20 - x, y])]; HEART.forEach((r, y) => [...r].forEach((v, x) => v === '#' && motif.push([x + 7, y + 3])));
     const top = Array(21).fill(8); half.forEach(([x, y]) => { for (const k of [x, 20 - x]) top[k] = Math.min(top[k], y); });
@@ -27,7 +27,7 @@ window.lacePaper = (() => {
     for (let k = 0; k < 5; k++) for (const [x, y] of [[12 - k, 8 + k]]) for (const [a, b] of [[x, y], [W - 1 - x, y], [x, H - 1 - y], [W - 1 - x, H - 1 - y]]) line.add(a + ',' + b);
     for (let x = 8; x < 17; x++) for (let y = 8; y < 17; y++) if (x + y >= 20) for (const [a, b] of [[x, y], [W - 1 - x, y], [x, H - 1 - y], [W - 1 - x, H - 1 - y]]) white.add(a + ',' + b);
     const dots = set => [...set].map(p => `M${p.replace(',', ' ')}h1v1h-1z`).join(''), r = (d, col) => `<rect x="${d}" y="${d}" width="${W - 2 * d}" height="${H - 2 * d}" fill="${col}"/>`;
-    const deco = [[25, 25, 2], [25, 44, 1], [W - 32, H - 31, 1], [W - 33, 46, 1], [25, H - 31, 1]].map(([x, y, z]) => HEART.map((q, b) => [...q].map((v, a) => v === '#' ? `M${x + a * z} ${y + b * z}h${z}v${z}h-${z}z` : '').join('')).join('')).join('');
+    const deco = (nx < 8 ? [] : [[25, 25, 2], [25, 44, 1], [W - 32, H - 31, 1], [W - 33, 46, 1], [25, H - 31, 1]]).map(([x, y, z]) => HEART.map((q, b) => [...q].map((v, a) => v === '#' ? `M${x + a * z} ${y + b * z}h${z}v${z}h-${z}z` : '').join('')).join('')).join('');
     return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W * 2}" height="${H * 2}" shape-rendering="crispEdges"><path d="${dots(white)}" fill="#fff"/>${r(16, '#fff')}<path d="${dots(line)}" fill="${c.l}"/>${r(17, c.l)}${r(18, '#fff')}${r(20, c.l)}${r(21, c.p)}<path d="${deco}" fill="#fff" fill-opacity=".75"/></svg>`);
   };
   return (skin, H) => {

@@ -70,9 +70,9 @@ const post = p => {
   const slot = el('div'), put = x => { slot.replaceChildren(...(slot.firstChild?.dataset.k === x.dataset.k ? [] : [x])); slot.querySelector('input,textarea,.btn')?.focus(); };
   const del = () => { const f = mini(GB.owner ? '정말 지우기' : '지우기', GB.owner ? null : el('input', { type: 'password', name: 'pw', required: '', placeholder: '글 쓸 때 적은 비밀번호', 'aria-label': '비밀번호', autocomplete: 'off' }), f => ({ action: 'delete', id: p.id, password: f.pw?.value })); f.dataset.k = 'd'; put(f); };
   const re = () => { const f = mini('답글 저장', el('textarea', { name: 'text', maxlength: 1000, 'aria-label': '답글', placeholder: '비우고 저장하면 답글이 지워져요' }, p.reply?.text || ''), f => ({ action: 'reply', id: p.id, text: f.text.value })); f.dataset.k = 'r'; put(f); };
-  return el('article', { class: 'post', id: 'p-' + p.id }, el('h3', {}, p.name, el('span', { text: day(new Date(p.date)) }), p.secret ? el('span', { text: '비밀글' }) : null),
+  return el('article', { class: 'post', id: 'p-' + p.id }, el('h3', {}, el('b', { text: p.name }), p.secret ? el('span', {}, key({ lock: 1 }), ' 비밀글') : null, el('time', { text: day(new Date(p.date)).replaceAll('-', '.') })),
     el('div', { class: 'b' + (p.text == null ? ' lock' : ''), text: p.text ?? '주인만 볼 수 있는 비밀글이에요.' }),
-    p.reply ? el('div', { class: 're' }, el('b', { text: '주인' }), el('div', { class: 'b', text: p.reply.text ?? '비밀 답글이에요.' })) : null,
+    p.reply ? el('div', { class: 're' }, el('b', { text: '♥ 주인' }), el('div', { class: 'b', text: p.reply.text ?? '비밀 답글이에요.' })) : null,
     el('div', { class: 'tools' }, GB.owner ? el('button', { class: 'del', type: 'button', text: '답글', onclick: re }) : null, el('button', { class: 'del', type: 'button', text: '지우기', onclick: del })), slot);
 };
 const entries = () => { const box = $('#gb'); if (!box) return; const note = { wait: '방명록을 불러오는 중이에요...', err: GB.msg }[GB.state] || (GB.list.length ? '' : '아직 글이 없어요. 첫 번째로 흔적을 남겨주세요!');
@@ -90,8 +90,8 @@ const VIEW = {
   profile: () => card('profile', '프로필', el('div', { class: 'pf' }, el('img', { src: doll(), alt: '내 캐릭터' }), el('dl', {}, ...S.profile.map(({ label: k, value: v }) => el('div', {}, el('dt', { text: k }), el('dd', { text: v })))))),
   guestbook: () => card('guest', '방명록',
     el('form', { class: 'write', onsubmit: e => { e.preventDefault(); const f = e.target, v = k => f.elements[k].value; send(f, { action: 'add', name: v('name'), password: v('password'), text: v('body'), secret: f.elements.secret.checked, website: v('website') }, () => { f.reset(); store.set('draft-guestbook', {}); }); } },
-      el('div', { class: 'r' }, field('이름', el('input', { name: 'name', required: '', maxlength: 16 })), field('비밀번호 (지울 때 써요)', el('input', { type: 'password', name: 'password', required: '', minlength: 4, maxlength: 50, autocomplete: 'new-password' }))),
-      field('남길 말', el('textarea', { name: 'body', required: '', maxlength: 500 })), el('input', { class: 'hp', name: 'website', tabindex: -1, autocomplete: 'off', 'aria-hidden': 'true' }),
+      el('div', { class: 'r' }, field('이름', el('input', { name: 'name', required: '', maxlength: 16, placeholder: '누구세요?' })), field('비밀번호', el('input', { type: 'password', name: 'password', required: '', placeholder: '지울 때 써요', minlength: 4, maxlength: 50, autocomplete: 'new-password' }))),
+      field('남길 말', el('textarea', { name: 'body', required: '', maxlength: 500, placeholder: '안녕! 하고 인사해 주세요 ♡' })), el('input', { class: 'hp', name: 'website', tabindex: -1, autocomplete: 'off', 'aria-hidden': 'true' }),
       el('label', { class: 'sec' }, el('input', { type: 'checkbox', name: 'secret' }), '비밀글 (주인만 볼 수 있어요)'), el('button', { class: 'btn', text: '흔적 남기기' }), el('p', { class: 'msg', role: 'alert' })),
     el('div', { id: 'gb' })),
   favorite: () => card('favorite', '즐겨찾기', el('div', { class: 'fav' }, ...LINKS.map((l, i) => el('a', to(l), img(`assets/icons/li-candy${'abcdefg'[i % 7]}.png`), el('span', {}, el('b', {}, l.name, key(l)), el('span', { text: l.desc })))))),
@@ -122,7 +122,13 @@ function fit() {
     T.forEach(t => { const f = parseFloat(getComputedStyle(t).fontSize), min = Math.min(f, 11); if (t.scrollWidth > t.clientWidth) { t.style.fontSize = Math.max(min, Math.floor(f * t.clientWidth / t.scrollWidth * 10) / 10) + 'px'; t.classList.toggle('cut', t.scrollWidth > t.clientWidth); } });
   }
 }
-let ft; const refit = () => { cancelAnimationFrame(ft); ft = requestAnimationFrame(fit); };
+/* 휴대폰: 메뉴가 한 줄에 다 들어갈 때까지 글씨를 줄이고, 그래도 안 되면 아이콘을 뺌 */
+function fitMenu() {
+  const m = $('#menu'), over = () => m.scrollWidth > m.clientWidth || [...m.children].some(a => a.scrollWidth > a.clientWidth + 1); m.style.removeProperty('--mf'); m.classList.remove('tiny', 'wrap'); if (innerWidth > 560) return;
+  for (const [tiny, min] of [[false, 10], [true, 7]]) { m.classList.toggle('tiny', tiny); for (let f = 13; f >= min; f -= .5) { m.style.setProperty('--mf', f + 'px'); if (!over()) return; } }
+  m.classList.add('wrap'); m.style.setProperty('--mf', '11px');
+}
+let ft; const refit = () => { cancelAnimationFrame(ft); ft = requestAnimationFrame(() => { fit(); fitMenu(); }); };
 addEventListener('resize', refit); addEventListener('load', refit); document.addEventListener('load', refit, true); document.fonts?.ready.then(refit);
 
 /* ---------- 그리기 ---------- */
@@ -139,7 +145,7 @@ const go = (p, id) => e => {
 if (ROOT && (location.hash || location.search)) history.replaceState({ p: now[0] }, '', path(now[0]));
 function draw() {
   const [p] = page();
-  root.dataset.skin = theme; root.dataset.kind = THEMES[theme].kind; root.dataset.side = S.characterSide || 'right'; root.dataset.page = p;
+  root.dataset.skin = theme; root.dataset.kind = THEMES[theme].kind; root.style.setProperty('--dot', `url("${laceNote(theme, 3, 3)}")`); root.dataset.side = S.characterSide || 'right'; root.dataset.page = p;
   $('#main').replaceChildren(VIEW[p]());
   const f = $('.write'), key = 'draft-' + p;                       // 쓰다 만 글 되살리기
   if (f) { for (const k of ['name', 'body']) f.elements[k].value = store.get(key, {})[k] || ''; f.oninput = () => store.set(key, { name: f.elements.name.value, body: f.elements.body.value }); }   // 비밀번호는 저장하지 않음
@@ -150,7 +156,7 @@ function draw() {
   document.querySelectorAll('#menu a').forEach(a => a.dataset.p === p ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('#moodline').textContent = S.mood;
   if (p === 'guestbook') entries();
-  fit();
+  fit(); fitMenu();
 }
 addEventListener('popstate', () => { if (ROOT) { now = fromURL(); draw(); } });
 $('.logo').onclick = go('home');
