@@ -87,14 +87,14 @@ const VIEW = {
       el('ol', { class: 'list' }, ...LINKS.map((l, i) => el('li', nar(i) ? { class: 'nar' } : {}, el('a', to(l), el('span', { class: 'n' }, el('b', { class: 'num', text: i + 1 + '.' })), el('span', { class: 't' }, l.name, key(l)), el('span', { class: 'd', text: l.desc }))))),
       el('div', { class: 'doll', ...pose(S.charPose) }, el('img', { ...(LIVE && doll().startsWith(LIVE) ? { crossorigin: 'anonymous' } : {}), src: doll(), alt: '내 캐릭터' })))); },
   widget: () => VIEW.home(),                                          // 모바일 전용: 위젯 칸은 css 에서 보여줌
-  profile: () => card('profile', '프로필', el('div', { class: 'pf' }, el('img', { src: doll(), alt: '내 캐릭터' }), el('dl', {}, ...S.profile.map(({ label: k, value: v }) => el('div', {}, el('dt', { text: k }), el('dd', { text: v })))))),
+  profile: () => card('profile', '프로필', el('div', { class: 'pf' }, el('div', { class: 'laced' }, el('img', { src: doll(), alt: '내 캐릭터' })), el('dl', {}, ...S.profile.map(({ label: k, value: v }) => el('div', {}, el('dt', {}, el('span', { text: k })), el('dd', { text: v })))))),
   guestbook: () => card('guest', '방명록',
     el('form', { class: 'write', onsubmit: e => { e.preventDefault(); const f = e.target, v = k => f.elements[k].value; send(f, { action: 'add', name: v('name'), password: v('password'), text: v('body'), secret: f.elements.secret.checked, website: v('website') }, () => { f.reset(); store.set('draft-guestbook', {}); }); } },
       el('div', { class: 'r' }, field('이름', el('input', { name: 'name', required: '', maxlength: 16, placeholder: '누구세요?' })), field('비밀번호', el('input', { type: 'password', name: 'password', required: '', placeholder: '지울 때 써요', minlength: 4, maxlength: 50, autocomplete: 'new-password' }))),
       field('남길 말', el('textarea', { name: 'body', required: '', maxlength: 500, placeholder: '안녕! 하고 인사해 주세요 ♡' })), el('input', { class: 'hp', name: 'website', tabindex: -1, autocomplete: 'off', 'aria-hidden': 'true' }),
       el('label', { class: 'sec' }, el('input', { type: 'checkbox', name: 'secret' }), '비밀글 (주인만 볼 수 있어요)'), el('button', { class: 'btn', text: '흔적 남기기' }), el('p', { class: 'msg', role: 'alert' })),
     el('div', { id: 'gb' })),
-  favorite: () => card('favorite', '즐겨찾기', el('div', { class: 'fav' }, ...LINKS.map((l, i) => el('a', to(l), img(`assets/icons/li-candy${'abcdefg'[i % 7]}.png`), el('span', {}, el('b', {}, l.name, key(l)), el('span', { text: l.desc })))))),
+  favorite: () => card('favorite', '즐겨찾기', el('div', { class: 'fav laced' }, ...LINKS.map((l, i) => el('a', to(l), el('i', {}, img(`assets/icons/li-candy${'abcdefg'[i % 7]}.png`)), el('span', {}, el('b', {}, l.name, key(l)), l.desc ? el('span', { text: l.desc }) : null))))),
 };
 
 /* ---------- 링크 글씨는 항상 한 줄: 캐릭터 그림이 실제로 있는 곳만 비켜가고, 모자라면 글씨를 줄임 ---------- */
