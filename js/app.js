@@ -206,13 +206,6 @@ $('#blood').append(...['A', 'B', 'O', 'AB'].map(b => el('button', { class: 'btn'
   $('#wtabs').append(...W.map(([k, t]) => el('button', { class: 'btn', type: 'button', id: 't-' + k, text: t, onclick: () => show(k) })));
   const k = store.get('widget'); if (W.length) show(W.some(w => w[0] === k) ? k : W[0][0]); }
 
-/* ---------- 방문자 카운터 (이 브라우저 기준. 실제 집계는 서버 연결 필요) ---------- */
-{ const v = store.get('visit', { day: '', today: 0, total: 0 });
-  let seen; try { seen = sessionStorage.s2; sessionStorage.s2 = 1; } catch {}
-  if (v.day !== day()) { v.day = day(); v.today = 0; }
-  if (!seen || !v.today) { v.today++; v.total++; }
-  store.set('visit', v); $('#today').textContent = v.today; $('#total').textContent = String(v.total).padStart(5, '0'); }
-
 /* ---------- BGM ---------- */
 { const TUNES = { hop: ['폴짝폴짝 젤리', 38.4], dress: ['꾸미기 놀이', 30.96773], candy: ['별사탕 오르골', 33.48837] };   // [이름, 한 바퀴 길이(초)]  tools/bgm.py 로 만든 곡
   const id = TUNES[S.bgm.tune] ? S.bgm.tune : 'hop', [name, len] = TUNES[id], own = S.bgm.src, t = S.bgm.title, btn = $('#bgm');
