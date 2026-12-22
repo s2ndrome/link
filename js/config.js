@@ -207,5 +207,10 @@ window.SITE = {
     "h": 0.484,
     "r": 0.7683
   },
-  "profilePic": ""
+  "profilePic": "",
+  "charPose": {
+    "s": 1.23,
+    "x": 0,
+    "y": 0
+  }
 };
