@@ -209,10 +209,12 @@ $('#blood').append(...['A', 'B', 'O', 'AB'].map(b => el('button', { class: 'btn'
     } catch (e) { if (e?.name !== 'AbortError') { on = false; node = null; } }
     show();
   };
-  btn.onclick = () => { store.set('bgmoff', on); toggle(); };                // 직접 끈 사람에게는 다음에도 자동으로 틀지 않음
+  const quiet = v => { try { if (v === undefined) return sessionStorage.s2_bgmoff === '1'; sessionStorage.s2_bgmoff = v ? '1' : ''; } catch {} };
+  btn.onclick = () => { quiet(on); toggle(); };                         // 직접 끄면 이번 방문(탭) 동안만 자동으로 틀지 않음
+  try { navigator.audioSession.type = 'playback'; } catch {}           // 아이폰 무음 모드에서도 음악처럼 나오게
   let draft; try { draft = parent !== window && parent.SITE_DRAFT; } catch {}
-  if (S.bgm.auto && !draft && !store.get('bgmoff', false)) {               // 브라우저가 소리를 막으면 처음 누르는 순간 재생
-    const EV = ['click', 'keydown'], off = () => EV.forEach(v => removeEventListener(v, go, true));
+  if (S.bgm.auto && !draft && !quiet()) {               // 브라우저가 소리를 막으면 처음 누르는 순간 재생
+    const EV = ['pointerup', 'touchend', 'click', 'keydown'], off = () => EV.forEach(v => removeEventListener(v, go, true));
     const go = e => { if (e && navigator.userActivation && !navigator.userActivation.isActive) return; off(); if (!on && !(e && btn.contains(e.target))) toggle(); };
     EV.forEach(v => addEventListener(v, go, true));
     try { ac = new AudioContext(); if (ac.state === 'running') go(); else ac.onstatechange = () => { ac.onstatechange = null; if (ac.state === 'running' && !on) go(); }; } catch {}
