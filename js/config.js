@@ -120,6 +120,7 @@ window.SITE = {
   ],
   "bgm": {
     "tune": "hop",
+    "auto": false,
     "src": "",
     "title": ""
   },

@@ -200,7 +200,7 @@ $('#blood').append(...['A', 'B', 'O', 'AB'].map(b => el('button', { class: 'btn'
     const src = A(`assets/bgm/${id}.mp3`), raw = src.startsWith('data:') ? Uint8Array.from(atob(src.split(',')[1]), c => c.charCodeAt(0)).buffer : await fetch(src).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); });
     const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = await ac.decodeAudioData(raw); n.loop = true; n.loopStart = .5; n.loopEnd = .5 + len; g.gain.value = .6; n.connect(g).connect(ac.destination); n.start(0, .5); return n;
   };
-  btn.onclick = async () => {
+  const toggle = async () => {
     on = !on; show();
     try {
       if (own) { audio ??= Object.assign(new Audio(A(own)), { loop: true, volume: .7 }); on ? await audio.play() : audio.pause(); }
@@ -208,7 +208,15 @@ $('#blood').append(...['A', 'B', 'O', 'AB'].map(b => el('button', { class: 'btn'
       else { ac ??= new AudioContext(); const p = ac.resume(); if (!node) { show('♪ 불러오는 중'); node = start(); } await p; await node; if (!on) await ac.suspend(); }
     } catch (e) { if (e?.name !== 'AbortError') { on = false; node = null; } }
     show();
-  }; }
+  };
+  btn.onclick = () => { store.set('bgmoff', on); toggle(); };                // 직접 끈 사람에게는 다음에도 자동으로 틀지 않음
+  let draft; try { draft = parent !== window && parent.SITE_DRAFT; } catch {}
+  if (S.bgm.auto && !draft && !store.get('bgmoff', false)) {               // 브라우저가 소리를 막으면 처음 누르는 순간 재생
+    const EV = ['click', 'keydown'], off = () => EV.forEach(v => removeEventListener(v, go, true));
+    const go = e => { if (e && navigator.userActivation && !navigator.userActivation.isActive) return; off(); if (!on && !(e && btn.contains(e.target))) toggle(); };
+    EV.forEach(v => addEventListener(v, go, true));
+    try { ac = new AudioContext(); if (ac.state === 'running') go(); else ac.onstatechange = () => { ac.onstatechange = null; if (ac.state === 'running' && !on) go(); }; } catch {}
+  } }
 
 /* ---------- 하트/별 뿌리기 ---------- */
 { const pop = (x, y) => { if (calm.matches || S.clickOn === 'off') return; const i = el('img', { class: 'pop', alt: '', src: A(S.clickPic ? S.clickPic : Math.random() < .5 ? 'assets/stickers/my-clover.png' : 'assets/stickers/my-bow.png'), style: `left:${x - 12}px;top:${y - 12}px;--dx:${Math.random() * 80 - 40}px` }); document.body.append(i); setTimeout(() => i.remove(), 900); };
