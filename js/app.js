@@ -141,7 +141,10 @@ function draw() {
   $('#main').replaceChildren(VIEW[p]());
   const f = $('.write'), key = 'draft-' + p;                       // 쓰다 만 글 되살리기
   if (f) { for (const k of ['name', 'body']) f.elements[k].value = store.get(key, {})[k] || ''; f.oninput = () => store.set(key, { name: f.elements.name.value, body: f.elements.body.value }); }   // 비밀번호는 저장하지 않음
-  document.querySelectorAll('[data-doll]').forEach(i => i.src = S.characterFace ? A(S.characterFace) : doll());
+  document.querySelectorAll('[data-doll]').forEach(i => { i.src = S.characterFace ? A(S.characterFace) : doll();
+    const c = S.characterFace && S.faceCrop; if (!c || !(c.w > 0 && c.h > 0 && c.r > 0)) return;      // 관리자에서 정한 만큼만 보여줌 (x, y, w, h 는 사진에서 보이는 부분의 비율)
+    const box = el('span', { style: `aspect-ratio:${+c.r}` }); i.className = ''; i.removeAttribute('data-doll'); i.style.cssText = `width:${100 / c.w}%;height:${100 / c.h}%;left:${-100 * c.x / c.w}%;top:${-100 * c.y / c.h}%`;
+    i.replaceWith(el('span', { class: 'pic crop' }, box)); box.append(i); });
   document.querySelectorAll('#menu a').forEach(a => a.dataset.p === p ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('#moodline').textContent = S.mood;
   if (p === 'guestbook') entries();

@@ -101,7 +101,7 @@ const acts = (arr, i, name) => { const mv = d => () => { arr.splice(i + d, 0, ar
 const plus = (arr, make, label) => el('button', { class: 'sub', type: 'button', text: '+ ' + label, onclick: () => { arr.push(make()); draw(); touch(); const c = $('#panel').querySelectorAll('.card'); const f = c[c.length - 1]?.querySelector('input[type=text]'); f?.focus(); f?.scrollIntoView({ block: 'center' }); } });
 const live = () => { try { return new URL(D.guestbookApi).origin; } catch { return ''; } };
 const src = p => /^https?:/.test(p) ? p : files[p]?.url || (live() && p.startsWith(UP) ? live() + '/' : '../') + p;
-const drops = (box, take) => { box.ondragover = e => { e.preventDefault(); box.classList.add('over'); }; box.ondragleave = () => box.classList.remove('over'); box.ondrop = e => { e.preventDefault(); box.classList.remove('over'); take([...e.dataTransfer.files]); }; return box; };
+const drops = (box, take) => { box.take = take; box.classList.add('drop'); box.ondragover = e => { e.preventDefault(); box.classList.add('over'); }; box.ondragleave = () => box.classList.remove('over'); box.ondrop = e => { e.preventDefault(); box.classList.remove('over'); take([...e.dataTransfer.files]); }; return box; };
 
 /* 사진은 webp 로 줄이고(위치 정보 등도 지워짐) 움짤은 그대로 */
 async function addImage(file, kind, max) {
@@ -117,14 +117,45 @@ async function addImage(file, kind, max) {
 }
 const keep = (blob, kind, ext) => { const p = `${UP}${kind}-${Date.now().toString(36)}${(++uid).toString(36)}.${ext}`; files[p] = { blob, url: URL.createObjectURL(blob) }; return p; };
 const tryAdd = async fn => { try { await fn(); draw(); touch(); } catch (e) { msg(e.message, 'error'); } };
+const pics = fs => fs.filter(f => f.type.startsWith('image/'));
+const pasteBtn = take => el('button', { class: 'sub sm', type: 'button', text: '붙여넣기', onclick: async () => {
+  let fs = []; try { for (const it of await navigator.clipboard.read()) { const t = it.types.find(t => t.startsWith('image/')); if (t) fs.push(new File([await it.getType(t)], 'paste', { type: t })); } } catch { return msg('브라우저가 클립보드를 막았어요. 이 칸 위에 마우스를 올리고 Ctrl+V 를 눌러주세요.', 'error'); }
+  fs.length ? take(fs) : msg('복사한 그림이 없어요. 그림을 먼저 복사해 주세요.', 'error'); } });
 const photo = (o, k, label, small, kind, max, base = '') => {
-  const take = fs => fs[0] && tryAdd(async () => { o[k] = await addImage(fs[0], kind, max); });
+  const swap = v => { o[k] = v; if (k === 'characterFace') delete D.faceCrop; };
+  const take = fs => fs[0] && tryAdd(async () => swap(await addImage(fs[0], kind, max)));
   return el('div', {}, el('label', {}, label, el('small', { text: small })), drops(el('div', { class: 'pic' }, o[k] ? el('img', { src: src(o[k]), alt: label }) : el('div', { class: 'none', text: '없음' }),
-    el('div', {}, el('label', { class: 'file sm' }, '사진 고르기', el('input', { type: 'file', accept: 'image/*', onchange: e => take([...e.target.files]) })), (o[k] || '') !== base ? el('button', { class: 'del sm', type: 'button', text: base ? '처음 사진으로' : '빼기', onclick: () => { o[k] = base; draw(); touch(); } }) : null)), take));
+    el('div', {}, el('label', { class: 'file sm' }, '사진 고르기', el('input', { type: 'file', accept: 'image/*', onchange: e => take([...e.target.files]) })), pasteBtn(take), (o[k] || '') !== base ? el('button', { class: 'del sm', type: 'button', text: base ? '처음 사진으로' : '빼기', onclick: () => { swap(base); draw(); touch(); } }) : null)), take));
 };
 
 const addBanners = fs => { fs = fs.filter(f => f.type.startsWith('image/')); if (fs.length) tryAdd(async () => { for (const f of fs) D.banners.push({ name: '', url: '', img: await addImage(f, 'banner', 800) }); }); };
-addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/')); if (D && tab === 'ban' && f.length) { e.preventDefault(); addBanners(f); } });
+/* Ctrl+V: 마우스를 올린 사진 칸으로. 배너와 스티커 탭에서는 새로 추가 */
+addEventListener('paste', e => { const f = pics([...(e.clipboardData?.files || [])]); if (!D || !f.length) return; e.preventDefault();
+  const all = [...document.querySelectorAll('#panel .drop')], box = all.find(b => b.matches(':hover, :focus-within')) || (['ban', 'stk'].includes(tab) || all.length === 1 ? all[0] : null);
+  box ? box.take(f) : msg('어느 칸에 넣을지 몰라요. 사진 칸 위에 마우스를 올리고 다시 Ctrl+V 를 눌러주세요.', 'error'); });
+
+/* 얼굴 사진 자르기: 끌어서 옮기고, 휠/두 손가락/막대로 확대. D.faceCrop 에 보이는 부분만 적고 원본은 그대로 둠 */
+const SHAPE = [['0.7683', '세로로 길게 (기본)'], ['1', '정사각형'], ['1.3333', '가로로 길게']];
+const cropper = () => {
+  const c = D.faceCrop, i = el('img', { src: src(D.characterFace || 'assets/character/my-face.webp'), alt: '', draggable: 'false' }), f = el('div', { class: 'crop', tabindex: 0, role: 'group', 'aria-label': '사진 위치 정하기. 화살표로 옮기고 + - 로 확대해요' }, i);
+  const zoom = el('input', { type: 'range', min: 1, max: 6, step: .01, value: 1, 'aria-label': '확대' }), shape = { v: String(c?.r || SHAPE[0][0]) }, sel = el('select', { 'aria-label': '모양' }, ...SHAPE.map(([v, t]) => el('option', { value: v, text: t, selected: v === shape.v })));
+  let a = 0, z = 1, cx = .5, cy = .5; const r = () => +sel.value, W = () => Math.min(1, r() / a) / z, H = () => Math.min(1, a / r()) / z, lim = (v, s) => Math.min(1 - s / 2, Math.max(s / 2, v)), n = v => +v.toFixed(4);
+  f.style.aspectRatio = sel.value;
+  const paint = save => { if (!a) return; z = Math.min(6, Math.max(1, z)); const w = W(), h = H(); cx = lim(cx, w); cy = lim(cy, h); zoom.value = z; f.style.aspectRatio = r(); const x = cx - w / 2, y = cy - h / 2;
+    i.style.cssText = `width:${100 / w}%;height:${100 / h}%;left:${-100 * x / w}%;top:${-100 * y / h}%`; if (save) { D.faceCrop = { x: n(x), y: n(y), w: n(w), h: n(h), r: r() }; touch(); } };
+  const start = () => { z = 1; cx = .5; cy = H() / 2 + (1 - H()) * .04; };
+  i.onload = () => { a = i.naturalWidth / i.naturalHeight; if (c) { z = Math.min(1, r() / a) / c.w; cx = c.x + c.w / 2; cy = c.y + c.h / 2; } else start(); paint(); };
+  const at = new Map(), far = () => { const [p, q] = [...at.values()]; return Math.hypot(p.x - q.x, p.y - q.y); };
+  const grow = (k, e) => { const b = f.getBoundingClientRect(), u = e ? (e.clientX - b.left) / b.width - .5 : 0, v = e ? (e.clientY - b.top) / b.height - .5 : 0, w = W(), h = H(); z = Math.min(6, Math.max(1, z * k)); cx += u * (w - W()); cy += v * (h - H()); paint(true); };   // 가리킨 곳을 중심으로 확대
+  f.onpointerdown = e => { f.setPointerCapture(e.pointerId); at.set(e.pointerId, { x: e.clientX, y: e.clientY }); };
+  f.onpointermove = e => { const o = at.get(e.pointerId); if (!o) return; const b = f.getBoundingClientRect(), d = at.size > 1 && far(), k = at.size; at.set(e.pointerId, { x: e.clientX, y: e.clientY }); cx -= (e.clientX - o.x) / b.width * W() / k; cy -= (e.clientY - o.y) / b.height * H() / k; d ? grow(far() / d) : paint(true); };
+  f.onpointerup = f.onpointercancel = e => at.delete(e.pointerId);
+  f.addEventListener('wheel', e => { e.preventDefault(); grow(Math.exp(-e.deltaY / 500), e); }, { passive: false });
+  f.onkeydown = e => { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (m) { cx += m[0] * W() * .04; cy += m[1] * H() * .04; paint(true); } else if ('+=-'.includes(e.key)) grow(e.key === '-' ? 1 / 1.1 : 1.1); else return; e.preventDefault(); };
+  zoom.oninput = () => { z = +zoom.value; paint(true); }; sel.onchange = () => paint(true);
+  return el('div', {}, el('label', {}, '사진 위치와 크기', el('small', { text: '사진을 끌어서 옮기고, 마우스 휠이나 막대로 확대해요. 휴대폰에서는 두 손가락으로 벌려도 돼요. 보이는 그대로 홈페이지에 나와요.' })),
+    el('div', { class: 'cropbox' }, f, el('div', {}, el('label', {}, '확대', zoom), el('label', {}, '모양', sel), el('button', { class: 'sub sm', type: 'button', text: '처음대로', onclick: () => { delete D.faceCrop; draw(); touch(); } }))));
+};
 
 /* 링크 주소 칸: 보통 / 잠그는 중 / 이미 잠김 */
 const address = l => {
@@ -144,7 +175,7 @@ const TABS = {
       el('div', { class: 'two' }, input(l, 'name', '이름', { maxlength: 30 }), input(l, 'desc', '한 줄 소개', { maxlength: 60 })), ...address(l),
       el('div', { class: 'checks' }, check(l, 'show', '홈페이지에 보이기'), check(l, 'banner', "'놀러가기' 칸에도 보이기")))),
     plus(D.links, () => ({ name: '', desc: '', url: '', show: true, banner: false }), '링크 추가')]],
-  ban: ['배너', () => [el('h2', { text: `배너 ${D.banners.length}개` }), el('p', { class: 'hint', text: "'놀러가기' 칸에 이 순서대로 나와요. 여러 장을 한 번에 골라도 되고, 복사한 그림을 여기서 붙여넣어도(Ctrl+V) 돼요. 움짤(GIF)도 움직여요." }),
+  ban: ['배너', () => [el('h2', { text: `배너 ${D.banners.length}개` }), el('p', { class: 'hint', text: "'놀러가기' 칸에 이 순서대로 나와요. 여러 장을 한 번에 골라도 되고, 복사한 그림을 붙여넣어도(Ctrl+V) 돼요. 움짤(GIF)도 움직여요." }),
       drops(el('div', { class: 'pic' }, el('div', {}, el('label', { class: 'file' }, '+ 배너 그림 넣기', el('input', { type: 'file', accept: 'image/*', multiple: true, onchange: e => addBanners([...e.target.files]) })), el('button', { class: 'sub', type: 'button', text: '그림 없이 추가', onclick: () => { D.banners.push({ name: '', url: '', img: '' }); draw(); touch(); } })))  , addBanners),
       ...D.banners.map((b, i) => el('div', { class: 'card bnr', id: 'b' + i }, acts(D.banners, i, `${i + 1}. ${b.name || '새 배너'}`), el('div', { class: 'two' }, input(b, 'name', '이름', { maxlength: 30 }), input(b, 'url', '누르면 갈 주소', { type: 'url', placeholder: 'https://', inputmode: 'url' })),
         photo(b, 'img', '배너 그림', '비워두면 이름이 글자로 나와요.', 'banner', 800), b.img ? null : input(b, 'src', '또는 그림 주소', { type: 'url', placeholder: 'https://', small: '친구 홈페이지에 있는 배너를 그대로 쓸 때 넣어요. 그림 파일 자체의 주소여야 해요.' }))),
@@ -166,7 +197,7 @@ const TABS = {
     input(D, 'footer', '맨 아래 인사말', { maxlength: 80 }), input(D, 'copyright', '맨 아래 저작권 글자', { maxlength: 100 }),
     el('h2', { text: '서버' }), input(D, 'guestbookApi', '방명록 서버 주소', { type: 'url', placeholder: 'https://내프로젝트.vercel.app', small: '방명록과 바로 보이기 기능이 쓰는 주소예요. 바꾸지 않아도 돼요.' })]],
   char: ['캐릭터', () => [photo(D, 'character', '메인 캐릭터', '홈 화면과 프로필에 나와요. 배경이 투명한 전신 그림이 좋아요.', 'char', 1600, 'assets/character/my.webp'), pick(D, 'characterSide', '캐릭터 위치', [['right', '오른쪽'], ['left', '왼쪽']]),
-    photo(D, 'characterFace', "'오늘의 기분' 얼굴 사진", '정사각형에 가까운 그림이 좋아요.', 'face', 800, 'assets/character/my-face.webp'), input(D, 'mood', '오늘의 기분 글', { maxlength: 40 })]],
+    photo(D, 'characterFace', "'오늘의 기분' 얼굴 사진", '넣은 다음 아래에서 자르고 옮길 수 있어요.', 'face', 1400, 'assets/character/my-face.webp'), cropper(), input(D, 'mood', '오늘의 기분 글', { maxlength: 40 })]],
   profile: ['프로필', () => [el('h2', { text: '프로필 칸' }), ...D.profile.map((r, i) => el('div', { class: 'card' }, acts(D.profile, i, r.label || '새 칸'), el('div', { class: 'two' }, input(r, 'label', '칸 이름', { maxlength: 20 }), input(r, 'value', '내용', { maxlength: 200 })))), plus(D.profile, () => ({ label: '', value: '' }), '칸 추가')]],
   stk: ['스티커북', () => { const take = fs => tryAdd(async () => { for (const f of fs) D.stickers.push(await addImage(f, 'stk', 400)); });
     return [el('h2', { text: `스티커 ${D.stickers.length}개` }), el('p', { class: 'hint', text: '여러 장을 한 번에 골라도 돼요. 투명 PNG와 움짤(GIF)도 돼요.' }), drops(el('div', { class: 'pic' }, el('div', {}, el('label', { class: 'file' }, '+ 스티커 넣기', el('input', { type: 'file', accept: 'image/*', multiple: true, onchange: e => take([...e.target.files]) })))), take),

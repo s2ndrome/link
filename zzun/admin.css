@@ -31,3 +31,6 @@ header{display:flex;align-items:center;gap:12px}header h1{flex:1}
 
 .bnr .pic img,.bnr .pic .none{width:160px;height:64px}.bnr>.check{margin:0}
 .card .pic .file{margin:0!important}.pic:not(.card .pic){margin-bottom:12px}
+.cropbox{display:flex;flex-wrap:wrap;gap:18px;align-items:center}.cropbox>div:last-child{flex:1 1 180px}.cropbox label:first-child{margin-top:0}
+.crop{position:relative;overflow:hidden;width:210px;flex:none;border-radius:8px;outline:1px solid var(--line);background:var(--soft);cursor:grab;touch-action:none;user-select:none}.crop:active{cursor:grabbing}.crop:focus-visible{outline:2px solid var(--ac)}.crop img{position:absolute;max-width:none;pointer-events:none}
+input[type=range]{display:block;width:100%;height:28px;margin:4px 0 0;accent-color:var(--ac)}

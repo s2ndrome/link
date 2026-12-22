@@ -211,6 +211,8 @@ dialog.ask::backdrop{background:rgb(150 190 220/.6);opacity:1}[data-skin=lacepin
 /* 배너 그림: 비율 그대로 칸 너비에 맞춤 */
 .ban{align-items:center}.ban>*{min-width:0}.ban[data-cols="2"]{grid-template-columns:1fr 1fr}.ban .bn.bpic{position:relative;border:0;padding:0;background:none;line-height:0}.ban .bpic img,.ban .mine img{display:block;width:100%;height:auto}.ban a.bpic:hover img{filter:brightness(1.07) saturate(1.1)}.ban .bpic .lk{position:absolute;right:4px;bottom:4px;background:var(--ink);filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
 .ban .mine{grid-column:1/-1;text-align:center;border-top:1px dotted var(--ln);padding-top:6px}.ban .mine p{margin:0 0 4px}.ban .mine img{max-width:240px;margin:auto}.ban .mine .btn{margin-top:6px}
+/* 오늘의 기분: 관리자에서 자른 사진 */
+#w-mood .pic.crop{display:block;height:auto}.crop>span{display:block;position:relative;overflow:hidden}.crop img{position:absolute;max-width:none;display:block}
 </style>
 </head>
 <body>
@@ -334,6 +336,13 @@ window.SITE = {
         "n": 600000,
         "d": "PlEXTeB2mC2/c7GYrC9fnYegy1g5n0Acxq5cVDTo+PNpBe+CoojC3/56gGw3nIb/juMxsnNFWcl++emVpg=="
       }
+    },
+    {
+      "name": "?!",
+      "desc": "어마어마한 곳",
+      "url": "https://xn--hy1bp1el5l.com/",
+      "show": true,
+      "banner": false
     }
   ],
   "character": "assets/character/my.webp",
@@ -373,12 +382,12 @@ window.SITE = {
     "title": "안녕 이거 내 쭌모쮜야 "
   },
   "fortunes": [
-    "반가운 연락이 와요!",
-    "간식을 나눠 먹으면 행운이 두 배!",
-    "오늘은 일찍 자는 게 최고~",
-    "잃어버린 물건을 찾아요",
-    "하늘색 소품이 행운을 줘요",
-    "웃으면 복이 와요 ^-^"
+    "신드롬에게 연락이 와요!",
+    "간식을 신드롬과 나눠 먹으면 행운이 두 배!",
+    "오늘은 신드롬 옆에서 일찍 자는 게 최고~",
+    "신드롬과 잃어버린 물건을 찾아요",
+    "빨간색 소품이 행운을 줘요",
+    "웃으면 신드롬이 와요 ^-^"
   ],
   "stickers": [],
   "widgets": [
@@ -628,7 +637,10 @@ function draw() {
   $('#main').replaceChildren(VIEW[p]());
   const f = $('.write'), key = 'draft-' + p;                       // 쓰다 만 글 되살리기
   if (f) { for (const k of ['name', 'body']) f.elements[k].value = store.get(key, {})[k] || ''; f.oninput = () => store.set(key, { name: f.elements.name.value, body: f.elements.body.value }); }   // 비밀번호는 저장하지 않음
-  document.querySelectorAll('[data-doll]').forEach(i => i.src = S.characterFace ? A(S.characterFace) : doll());
+  document.querySelectorAll('[data-doll]').forEach(i => { i.src = S.characterFace ? A(S.characterFace) : doll();
+    const c = S.characterFace && S.faceCrop; if (!c || !(c.w > 0 && c.h > 0 && c.r > 0)) return;      // 관리자에서 정한 만큼만 보여줌 (x, y, w, h 는 사진에서 보이는 부분의 비율)
+    const box = el('span', { style: `aspect-ratio:${+c.r}` }); i.className = ''; i.removeAttribute('data-doll'); i.style.cssText = `width:${100 / c.w}%;height:${100 / c.h}%;left:${-100 * c.x / c.w}%;top:${-100 * c.y / c.h}%`;
+    i.replaceWith(el('span', { class: 'pic crop' }, box)); box.append(i); });
   document.querySelectorAll('#menu a').forEach(a => a.dataset.p === p ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('#moodline').textContent = S.mood;
   if (p === 'guestbook') entries();

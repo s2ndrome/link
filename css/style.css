@@ -213,3 +213,5 @@ dialog.ask::backdrop{background:rgb(150 190 220/.6);opacity:1}[data-skin=lacepin
 /* 배너 그림: 비율 그대로 칸 너비에 맞춤 */
 .ban{align-items:center}.ban>*{min-width:0}.ban[data-cols="2"]{grid-template-columns:1fr 1fr}.ban .bn.bpic{position:relative;border:0;padding:0;background:none;line-height:0}.ban .bpic img,.ban .mine img{display:block;width:100%;height:auto}.ban a.bpic:hover img{filter:brightness(1.07) saturate(1.1)}.ban .bpic .lk{position:absolute;right:4px;bottom:4px;background:var(--ink);filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
 .ban .mine{grid-column:1/-1;text-align:center;border-top:1px dotted var(--ln);padding-top:6px}.ban .mine p{margin:0 0 4px}.ban .mine img{max-width:240px;margin:auto}.ban .mine .btn{margin-top:6px}
+/* 오늘의 기분: 관리자에서 자른 사진 */
+#w-mood .pic.crop{display:block;height:auto}.crop>span{display:block;position:relative;overflow:hidden}.crop img{position:absolute;max-width:none;display:block}
