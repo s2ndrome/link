@@ -20,7 +20,7 @@ async function api(path, method = 'GET', body) {
 const b64 = async blob => { const u = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
 const text = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
 const parse = t => JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
-const print = d => '/* 홈페이지 내용. 관리자 페이지(/admin/)에서 저장하면 이 파일이 새로 써집니다. */\nwindow.SITE = ' + JSON.stringify(d, null, 2) + ';\n';
+const print = d => '/* 홈페이지 내용. 관리자 페이지(/zzun/)에서 저장하면 이 파일이 새로 써집니다. */\nwindow.SITE = ' + JSON.stringify(d, null, 2) + ';\n';
 const read = path => api(`/contents/${path}?ref=${encodeURIComponent(branch)}`);
 async function load() {
   const info = await api(''); if (info.permissions && !info.permissions.push) throw new Error(WHY[403]);

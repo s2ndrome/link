@@ -100,7 +100,7 @@ $('.logo').onclick = go('home');
 document.title = `☆ ${S.siteName} ☆`; $('#foot').textContent = S.footer; $('#copy').textContent = S.copyright;
 { const pic = S.logo || (S.siteName === '쭌식이의 링크모아' ? `assets/themes/${theme}/logo.png` : '');   // 이름을 바꾸면 로고 그림 대신 글자로
   $('.logo').append(pic ? el('img', { src: A(pic), alt: S.siteName }) : el('b', { text: S.siteName, style: `--c:${[...S.siteName].length}` })); }
-try { if (localStorage.getItem('s2_token')) $('.foot').append(el('p', {}, el('a', { href: 'admin/', text: '관리자 페이지' }))); } catch {}
+try { if (localStorage.getItem('s2_token')) $('.foot').append(el('p', {}, el('a', { href: 'zzun/', text: '관리자 페이지' }))); } catch {}
 $('#menu').append(...MENU.map(m => el('a', { href: path(m.id), 'data-p': m.id, onclick: go(m.id) }, img(`assets/icons/${ICON[m.id]}.png`), m.label)));
 
 { const n = new Date(), y = n.getFullYear(), m = n.getMonth(), f = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate();

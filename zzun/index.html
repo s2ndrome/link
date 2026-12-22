@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <title>관리자 페이지</title>
-<script>if (!/(\/|\.html)$/.test(location.pathname)) location.replace(location.pathname + '/')</script>
+<script>if (!/(\/|\.html)$/.test(location.pathname)) document.write('<base href="' + encodeURI(decodeURI(location.pathname)).replace(/"/g, '%22') + '/">')</script>
 <link rel="stylesheet" href="admin.css">
 </head>
 <body>
