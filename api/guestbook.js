@@ -12,19 +12,30 @@ const MAX_NAME = 20, MAX_TEXT = 1000, MAX_REPLY = 1000;
 
 function gh(path, opt = {}) {
   return fetch(API + path, Object.assign({}, opt, {
-    headers: Object.assign({ Authorization: 'Bearer ' + process.env.GB_TOKEN, Accept: 'application/vnd.github+json', 'User-Agent': 'homepage-guestbook' }, opt.headers || {})
+    headers: Object.assign({ Authorization: 'Bearer ' + String(process.env.GB_TOKEN).trim(), Accept: 'application/vnd.github+json', 'User-Agent': 'homepage-guestbook' }, opt.headers || {})
   }));
 }
-const repo = () => process.env.GB_REPO;
+// 빈칸이나 주소째 붙여넣은 것도 알아듣게
+const clean = v => String(v || '').trim().replace(/^https?:\/\/github\.com\//, '').replace(/(\.git)?\/*$/, '');
+const repo = () => clean(process.env.GB_REPO);
+const setup = m => Object.assign(new Error(m), { setup: true });
 const branch = () => process.env.GB_BRANCH || 'guestbook-data';
 
 // 저장 브랜치가 없으면 기본 브랜치에서 하나 만들어요
 async function ensureBranch() {
   const r = await gh(`/repos/${repo()}/git/ref/heads/${encodeURIComponent(branch())}`);
   if (r.ok) return;
-  const info = await (await gh(`/repos/${repo()}`)).json();
-  const base = await (await gh(`/repos/${repo()}/git/ref/heads/${encodeURIComponent(info.default_branch || 'main')}`)).json();
-  await gh(`/repos/${repo()}/git/refs`, { method: 'POST', body: JSON.stringify({ ref: 'refs/heads/' + branch(), sha: base.object.sha }) });
+  const i = await gh(`/repos/${repo()}`);
+  if (i.status === 401) throw setup('방명록 토큰(GB_TOKEN)이 맞지 않거나 만료됐어요.');
+  if (!i.ok) throw setup('방명록 저장소를 찾지 못했어요. GB_REPO 이름과, 토큰에서 그 저장소를 골랐는지 확인해 주세요.');
+  const info = await i.json();
+  const b = await gh(`/repos/${repo()}/git/ref/heads/${encodeURIComponent(info.default_branch || 'main')}`);
+  if (b.status === 409 || b.status === 404) throw setup('방명록 저장소가 비어 있어요. README 파일을 하나 추가해 주세요.');
+  if (!b.ok) throw setup('방명록 토큰에 Contents 권한이 없어요. Read and write로 바꿔주세요.');
+  const base = await b.json();
+  const c = await gh(`/repos/${repo()}/git/refs`, { method: 'POST', body: JSON.stringify({ ref: 'refs/heads/' + branch(), sha: base.object.sha }) });
+  if (c.status === 403 || c.status === 404) throw setup('방명록 토큰이 읽기 전용이에요. Contents를 Read and write로 바꿔주세요.');
+  if (!c.ok && c.status !== 422) throw new Error('branch ' + c.status);
 }
 
 async function load() {
@@ -62,7 +73,7 @@ async function isOwner(req) {
   const t = String(req.headers['x-admin-token'] || '').trim();
   if (!t) return false;
   try {
-    const r = await fetch(`${API}/repos/${process.env.SITE_REPO || repo()}`, { headers: { Authorization: 'Bearer ' + t, Accept: 'application/vnd.github+json', 'User-Agent': 'homepage-guestbook' } });
+    const r = await fetch(`${API}/repos/${clean(process.env.SITE_REPO) || repo()}`, { headers: { Authorization: 'Bearer ' + t, Accept: 'application/vnd.github+json', 'User-Agent': 'homepage-guestbook' } });
     if (!r.ok) return false;
     const d = await r.json();
     return !!(d.permissions && d.permissions.push);
@@ -149,6 +160,7 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: 'action' });
   } catch (e) {
     console.error('guestbook', e.message);
+    if (e.setup) return res.status(503).json({ error: 'setup', message: e.message });
     return res.status(500).json({ error: 'server', message: '잠시 뒤에 다시 해주세요.' });
   }
 };
