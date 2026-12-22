@@ -56,9 +56,15 @@ window.SITE = {
     {
       "name": "mp4, gif 메이커",
       "desc": "사진을 영상으로! 영상을 움짤로!",
-      "url": "https://zzun.world/gif/",
+      "url": "",
       "show": true,
-      "banner": false
+      "banner": false,
+      "lock": {
+        "s": "dtlIz2sCqf/bOOshh2NZJA==",
+        "i": "NCFiovBPny8keO9i",
+        "n": 600000,
+        "d": "tFnLeGN3zTDvJc6lgoAF6doYxegdDZxfp6TmPpt93hvAy1HuPpLP"
+      }
     },
     {
       "name": "4layout",
