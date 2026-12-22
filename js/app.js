@@ -150,7 +150,19 @@ function draw() {
 addEventListener('popstate', () => { if (ROOT) { now = fromURL(); draw(); } });
 $('.logo').onclick = go('home');
 
-document.title = `☆ ${S.siteName} ☆`; $('#foot').textContent = S.footer; $('#copy').textContent = S.copyright;
+document.title = S.tabTitle || `☆ ${S.siteName} ☆`;
+if (S.favicon && ROOT) { let l = document.querySelector('link[rel=icon]'); l ??= document.head.appendChild(el('link', { rel: 'icon' })); l.href = A(S.favicon); }
+/* 마우스 커서: 고른 크기로 줄여서 씀. 그림을 못 받으면 기본 커서 그대로 */
+{ const base = 'assets/icons/cursor.png', size = +S.cursorSize || 32, mid = S.cursorSpot === 'center', css = (t, v) => document.head.append(el('style', { text: `${t}{cursor:${v}}` }));
+  const set = (pic, sel, alt) => {
+    if (S.cursorOn === 'off') return css(sel, alt); pic ||= base; if (pic === base && size === 32 && !mid) return;
+    const i = new Image(); i.crossOrigin = 'anonymous';
+    i.onload = () => { const k = size / Math.max(i.naturalWidth, i.naturalHeight), w = Math.max(1, Math.round(i.naturalWidth * k)), h = Math.max(1, Math.round(i.naturalHeight * k)), c = el('canvas', { width: w, height: h }), g = c.getContext('2d');
+      g.imageSmoothingEnabled = k < 1; g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, w, h); try { css(sel, `url(${c.toDataURL()}) ${mid ? `${w >> 1} ${h >> 1}` : '2 2'},${alt}`); } catch {} };
+    i.src = A(pic);
+  };
+  set(S.cursor, 'html', 'auto'); set(S.cursorLink || S.cursor, 'a,button', 'pointer'); }
+ $('#foot').textContent = S.footer; $('#copy').textContent = S.copyright;
 { const pic = S.logo || (S.siteName === '쭌식이의 링크모아' ? `assets/themes/${theme}/logo.png` : '');   // 이름을 바꾸면 로고 그림 대신 글자로
   $('.logo').append(pic ? el('img', { src: A(pic), alt: S.siteName }) : el('b', { text: S.siteName, style: `--c:${[...S.siteName].length}` })); }
 try { if (localStorage.getItem('s2_token')) $('.foot').append(el('p', {}, el('a', { href: 'zzun/', text: '관리자 페이지' }))); } catch {}
@@ -192,7 +204,7 @@ $('#blood').append(...['A', 'B', 'O', 'AB'].map(b => el('button', { class: 'btn'
   }; }
 
 /* ---------- 하트/별 뿌리기 ---------- */
-{ const pop = (x, y) => { if (calm.matches) return; const i = el('img', { class: 'pop', alt: '', src: A(Math.random() < .5 ? 'assets/stickers/my-clover.png' : 'assets/stickers/my-bow.png'), style: `left:${x - 12}px;top:${y - 12}px;--dx:${Math.random() * 80 - 40}px` }); document.body.append(i); setTimeout(() => i.remove(), 900); };
+{ const pop = (x, y) => { if (calm.matches || S.clickOn === 'off') return; const i = el('img', { class: 'pop', alt: '', src: A(S.clickPic ? S.clickPic : Math.random() < .5 ? 'assets/stickers/my-clover.png' : 'assets/stickers/my-bow.png'), style: `left:${x - 12}px;top:${y - 12}px;--dx:${Math.random() * 80 - 40}px` }); document.body.append(i); setTimeout(() => i.remove(), 900); };
   addEventListener('click', e => { if (e.clientX || e.clientY) for (let k = 0; k < 5; k++) pop(e.clientX + k * 6 - 12, e.clientY); });
   let last = 0; addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.timeStamp - last > 220) { last = e.timeStamp; pop(e.clientX, e.clientY + 14); } }); }
 draw(); words();

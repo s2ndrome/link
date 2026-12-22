@@ -13,6 +13,7 @@ used = {str(p.relative_to(R)): uri(p) for e in ('png', 'webp') for p in (R / 'as
 used |= {f'assets/gif/{n}.gif': uri(R / f'assets/gif/{n}.gif') for n in ('new', 'my-ribbon', 'my-cat')}
 used |= {f: uri(R / f) for f in re.findall(r'"(assets/[^"]+\.gif)"', cfg)}
 h = (R / 'index.html').read_text()
+h = re.sub(r'<link rel="icon"[^>]*>\n', '', h)
 h = re.sub(r'src="(assets/[^"]+)"', lambda m: f'src="{uri(R / m[1])}"', h)
 h = h.replace('<link rel="stylesheet" href="css/style.css">', '<style>' + css + '</style>')
 h = re.sub(r'<script>document\.write.*</script>', lambda m: '<script>window.ASSETS=' + json.dumps(used) + ';\n' + cfg + '</script>', h)

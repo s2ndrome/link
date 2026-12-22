@@ -22,10 +22,11 @@ const text = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,
 const parse = t => JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
 const print = d => '/* 홈페이지 내용. 관리자 페이지(/zzun/)에서 저장하면 이 파일이 새로 써집니다. */\nwindow.SITE = ' + JSON.stringify(d, null, 2) + ';\n';
 const read = path => api(`/contents/${path}?ref=${encodeURIComponent(branch)}`);
+const FIRST = { tabTitle: '', favicon: 'assets/icons/favicon.png', cursorOn: 'on', cursor: 'assets/icons/cursor.png', cursorLink: '', cursorSize: '32', cursorSpot: 'corner', clickOn: 'on', clickPic: '' };
 async function load() {
   const info = await api(''); if (info.permissions && !info.permissions.push) throw new Error(WHY[403]);
   branch = G.branch || info.default_branch;
-  const f = await read(CFG); baseSha = f.sha; D = parse(text(f.content)); saved = str(); files = {};
+  const f = await read(CFG); baseSha = f.sha; D = parse(text(f.content)); for (const [k, v] of Object.entries(FIRST)) D[k] ??= v; saved = str(); files = {};
 }
 const uploads = d => new Set(JSON.stringify(d).match(/assets\/upload\/[^"]+/g) || []);
 
@@ -68,9 +69,10 @@ async function save() {
     const used = uploads(D), tree = [], old = parse(text(now.content)), put = async (path, content, encoding) => tree.push({ path, mode: '100644', type: 'blob', sha: (await api('/git/blobs', 'POST', { content, encoding })).sha });
     for (const [p, f] of Object.entries(files)) if (used.has(p) && !f.done) await put(p, await b64(f.blob), 'base64');
     for (const p of uploads(old)) if (!used.has(p)) tree.push({ path: p, mode: '100644', type: 'blob', sha: null });   // 안 쓰게 된 파일 정리
-    if (old.siteName !== D.siteName) {                                  // 공유할 때 보이는 제목
-      const h = text((await read('index.html')).content), safe = D.siteName.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-      await put('index.html', h.replace(/<title>.*?<\/title>/, () => `<title>☆ ${safe} ☆</title>`), 'utf-8');
+    const name = d => d.tabTitle || `☆ ${d.siteName} ☆`;
+    if (name(old) !== name(D)) {                                  // 공유할 때 보이는 제목
+      const h = text((await read('index.html')).content), safe = name(D).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+      await put('index.html', h.replace(/<title>.*?<\/title>/, () => `<title>${safe}</title>`), 'utf-8');
     }
     const safeD = await sealed(D), out = print(safeD); await put(CFG, out, 'utf-8'); const mine = tree.at(-1).sha;
     const base = (await api(`/git/commits/${head}`)).tree.sha, t = await api('/git/trees', 'POST', { base_tree: base, tree }), c = await api('/git/commits', 'POST', { message: '관리자 페이지에서 수정', tree: t.sha, parents: [head] });
@@ -88,7 +90,7 @@ const touch = () => { bar(); if (!busy) msg(dirty() ? '저장 안 한 내용이 
 const input = (o, k, label, p = {}) => { const id = 'f' + ++uid, { small, ...a } = p;
   return el('div', {}, el('label', { for: id }, label, small ? el('small', { text: small }) : null), el('input', { id, type: 'text', value: o[k] ?? '', ...a, oninput: e => { o[k] = e.target.value; touch(); } })); };
 const check = (o, k, label) => el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: o[k] !== false && !!(o[k] ?? true), onchange: e => { o[k] = e.target.checked; draw(); touch(); } }), label);
-const pick = (o, k, label, opts) => { const id = 'f' + ++uid; return el('div', {}, el('label', { for: id, text: label }), el('select', { id, onchange: e => { o[k] = e.target.value; touch(); } }, ...opts.map(([v, t]) => el('option', { value: v, text: t, selected: o[k] === v })))); };
+const pick = (o, k, label, opts) => { const id = 'f' + ++uid; return el('div', {}, el('label', { for: id, text: label }), el('select', { id, onchange: e => { o[k] = e.target.value; if (/On$/.test(k)) draw(); touch(); } }, ...opts.map(([v, t]) => el('option', { value: v, text: t, selected: o[k] === v })))); };
 const acts = (arr, i, name) => { const mv = d => () => { arr.splice(i + d, 0, arr.splice(i, 1)[0]); draw(); touch(); };
   return el('div', { class: 'acts' }, name == null ? null : el('b', { text: name }), el('button', { class: 'sub sm', type: 'button', text: '↑', 'aria-label': '위로', disabled: !i, onclick: mv(-1) }), el('button', { class: 'sub sm', type: 'button', text: '↓', 'aria-label': '아래로', disabled: i === arr.length - 1, onclick: mv(1) }),
     el('button', { class: 'del sm', type: 'button', text: '삭제', onclick: e => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = '정말 삭제'; return; } arr.splice(i, 1); draw(); touch(); } })); };
@@ -100,12 +102,12 @@ const drops = (box, take) => { box.ondragover = e => { e.preventDefault(); box.c
 /* 사진은 webp 로 줄이고(위치 정보 등도 지워짐) 움짤은 그대로 */
 async function addImage(file, kind, max) {
   if (!/^image\/(png|jpe?g|webp|gif|avif|bmp)$/.test(file.type)) throw new Error('PNG, JPG, WEBP, GIF 그림만 넣을 수 있어요.');
-  let blob = file, ext = 'gif';
-  if (file.type === 'image/gif') { if (file.size > 8e6) throw new Error('움짤은 8MB까지 넣을 수 있어요.'); }
+  const flat = kind === 'icon' || kind === 'cursor'; let blob = file, ext = 'gif';   // 파비콘과 커서는 PNG 로
+  if (file.type === 'image/gif' && !flat) { if (file.size > 8e6) throw new Error('움짤은 8MB까지 넣을 수 있어요.'); }
   else {
     let bm; try { bm = await createImageBitmap(file); } catch { throw new Error('이 그림은 열 수 없어요. 다른 파일로 해주세요.'); }
-    const s = Math.min(1, max / Math.max(bm.width, bm.height)), c = el('canvas'); c.width = Math.max(1, Math.round(bm.width * s)); c.height = Math.max(1, Math.round(bm.height * s)); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
-    blob = await new Promise(r => c.toBlob(r, 'image/webp', .9)); ext = blob.type === 'image/webp' ? 'webp' : 'png';
+    const s = Math.min(1, max / Math.max(bm.width, bm.height)), c = el('canvas'); c.width = Math.max(1, Math.round(bm.width * s)); c.height = Math.max(1, Math.round(bm.height * s)); const w = c.width, h = c.height; if (kind === 'icon') c.width = c.height = Math.max(w, h); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bm, (c.width - w) / 2, (c.height - h) / 2, w, h);
+    blob = await new Promise(r => c.toBlob(r, flat ? 'image/png' : 'image/webp', .9)); ext = blob.type === 'image/webp' ? 'webp' : 'png';
   }
   return keep(blob, kind, ext);
 }
@@ -135,11 +137,19 @@ const TABS = {
       el('div', { class: 'two' }, input(l, 'name', '이름', { maxlength: 30 }), input(l, 'desc', '한 줄 소개', { maxlength: 60 })), ...address(l),
       el('div', { class: 'checks' }, check(l, 'show', '홈페이지에 보이기'), check(l, 'banner', "'놀러가기' 칸에도 보이기")))),
     plus(D.links, () => ({ name: '', desc: '', url: '', show: true, banner: false }), '링크 추가')]],
-  base: ['기본', () => [input(D, 'siteName', '홈페이지 이름', { maxlength: 24, small: '이름을 바꾸면 위쪽 로고가 글자로 바뀌어요. 그림 로고를 쓰려면 아래에 넣어주세요.' }),
+  base: ['기본', () => [el('h2', { text: '이름과 로고' }), input(D, 'siteName', '홈페이지 이름', { maxlength: 24, small: '이름을 바꾸면 위쪽 로고가 글자로 바뀌어요. 그림 로고를 쓰려면 아래에 넣어주세요.' }),
     photo(D, 'logo', '로고 그림', '비워두면 기본 로고가 나와요. 가로로 긴 투명 PNG가 좋아요.', 'logo', 1400),
-    pick(D, 'skin', '색', [['laceblue', '아이스 레이스 (하늘색)'], ['lacepink', '핑크 레이스 (분홍색)']]),
+    el('h2', { text: '브라우저 탭' }), input(D, 'tabTitle', '탭에 보이는 글자', { maxlength: 40, placeholder: `☆ ${D.siteName} ☆`, small: '비워두면 홈페이지 이름이 나와요.' }),
+    photo(D, 'favicon', '파비콘', '탭 글자 옆의 작은 아이콘이에요. 정사각형 그림이 좋아요. 움짤은 멈춘 그림으로 들어가요.', 'icon', 128, 'assets/icons/favicon.png'),
+    el('h2', { text: '마우스 커서' }), pick(D, 'cursorOn', '커서', [['on', '예쁜 커서 쓰기'], ['off', '컴퓨터 기본 커서']]),
+    ...(D.cursorOn === 'off' ? [] : [photo(D, 'cursor', '평소 커서', '배경이 투명한 PNG가 좋아요. 움짤은 움직이지 않아요. 휴대폰에는 커서가 없어요.', 'cursor', 128, 'assets/icons/cursor.png'),
+      photo(D, 'cursorLink', '링크나 버튼 위에 올렸을 때 커서', '비워두면 평소 커서와 같아요.', 'cursor', 128),
+      el('div', { class: 'two' }, pick(D, 'cursorSize', '커서 크기', [['24', '작게'], ['32', '보통'], ['48', '크게'], ['64', '아주 크게']]), pick(D, 'cursorSpot', '눌리는 위치', [['corner', '왼쪽 위 (화살표 모양)'], ['center', '가운데 (하트, 별 모양)']]))]),
+    el('h2', { text: '클릭 효과' }), pick(D, 'clickOn', '화면을 누를 때', [['on', '그림이 톡 튀어나오기'], ['off', '효과 없음']]),
+    ...(D.clickOn === 'off' ? [] : [photo(D, 'clickPic', '튀어나오는 그림', '비워두면 클로버와 리본이 나와요.', 'click', 128)]),
+    el('h2', { text: '색과 맨 아래 글' }), pick(D, 'skin', '색', [['laceblue', '아이스 레이스 (하늘색)'], ['lacepink', '핑크 레이스 (분홍색)']]),
     input(D, 'footer', '맨 아래 인사말', { maxlength: 80 }), input(D, 'copyright', '맨 아래 저작권 글자', { maxlength: 100 }),
-    input(D, 'guestbookApi', '방명록 서버 주소', { type: 'url', placeholder: 'https://내프로젝트.vercel.app', small: 'Vercel 프로젝트 주소를 넣어요. 비어 있으면 zzun.world 방명록이 안 돼요.' })]],
+    el('h2', { text: '서버' }), input(D, 'guestbookApi', '방명록 서버 주소', { type: 'url', placeholder: 'https://내프로젝트.vercel.app', small: '방명록과 바로 보이기 기능이 쓰는 주소예요. 바꾸지 않아도 돼요.' })]],
   char: ['캐릭터', () => [photo(D, 'character', '메인 캐릭터', '홈 화면과 프로필에 나와요. 배경이 투명한 전신 그림이 좋아요.', 'char', 1600, 'assets/character/my.webp'), pick(D, 'characterSide', '캐릭터 위치', [['right', '오른쪽'], ['left', '왼쪽']]),
     photo(D, 'characterFace', "'오늘의 기분' 얼굴 사진", '정사각형에 가까운 그림이 좋아요.', 'face', 800, 'assets/character/my-face.webp'), input(D, 'mood', '오늘의 기분 글', { maxlength: 40 })]],
   profile: ['프로필', () => [el('h2', { text: '프로필 칸' }), ...D.profile.map((r, i) => el('div', { class: 'card' }, acts(D.profile, i, r.label || '새 칸'), el('div', { class: 'two' }, input(r, 'label', '칸 이름', { maxlength: 20 }), input(r, 'value', '내용', { maxlength: 200 })))), plus(D.profile, () => ({ label: '', value: '' }), '칸 추가')]],

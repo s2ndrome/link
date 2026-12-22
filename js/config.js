@@ -1,6 +1,15 @@
 /* 홈페이지 내용. 관리자 페이지(/zzun/)에서 저장하면 이 파일이 새로 써집니다. */
 window.SITE = {
   "siteName": "쭌식이의 링크모아",
+  "tabTitle": "",
+  "favicon": "assets/icons/favicon.png",
+  "cursorOn": "on",
+  "cursor": "assets/icons/cursor.png",
+  "cursorLink": "",
+  "cursorSize": "32",
+  "cursorSpot": "corner",
+  "clickOn": "on",
+  "clickPic": "",
   "skin": "laceblue",
   "logo": "",
   "menu": [
