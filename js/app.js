@@ -300,5 +300,9 @@ $('#blood').append(...['A', 'B', 'O', 'AB'].map(b => el('button', { class: 'btn'
   addEventListener('click', e => { if (e.clientX || e.clientY) for (let k = 0; k < 5; k++) pop(e.clientX + k * 6 - 12, e.clientY); });
   let last = 0; addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.timeStamp - last > 220) { last = e.timeStamp; pop(e.clientX, e.clientY + 14); } }); }
 draw(); words();
+/* 레이스, 로고, 캐릭터 그림이 오면 한 번에 보여줌 (늦어도 1.5초 뒤) */
+{ const css = (q, k) => { const e = $(q); return e ? [...getComputedStyle(e)[k].matchAll(/url\("([^"]+)"\)/g)].map(m => m[1]) : []; };
+  const all = [...css('.site', 'borderImageSource'), ...css('.head', 'backgroundImage'), ...css('.menu', 'backgroundImage'), ...css('.list a', 'backgroundImage'), ...[...document.querySelectorAll('.logo img,.doll img')].map(i => i.src)];
+  Promise.race([Promise.all(all.map(u => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = u; }))), new Promise(ok => setTimeout(ok, 1500))]).then(() => root.classList.add('on')); }
 if (MENU.some(m => m.id === 'guestbook') || WID.some(w => w.id === 'word')) loadGB();
 })();

@@ -15,7 +15,8 @@
 *{box-sizing:border-box}
 html{cursor:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABP0lEQVR4nN2XMU4CQRRA3xILEw4AMUELChpICNEGTDyApZ0W9HAFbkDtEaCCxHgHewpLLbiBlDRCwf7g/uVndsIms+srf2Zm89/8PzMbjRZfO4DV6jMiB7rd9sn1rHglj4+eQyQGNL5GJMOsyPrFNSC4TOjMnwc3AMw/1olxL3F8puLBDVzowOtTE4Dx8huwq9dis/0F4PG2kYj/xHFNcAOpGhADgpgQLBNi6qFzdVg4jsvivfplYvxw+l6MLkjVgCZl5JgUcDTyx8wO4K5VA+D+upqYL5kLwQ04a8DCVRv6fLBqp7wGhKxdYhHcgLMLNDpjje/JWT4DWSlNF5gG9F5Ld+jb8ty3ZHADzjeh3kttQI/3JbiBVA3oTHxN+FIcA1n3UDL2vTMsghuI+pM3rwnWH9D/6QIXef1FC8EN7AH1gZQLodJ6HAAAAABJRU5ErkJggg==) 2 2,auto}
 a,button{cursor:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABP0lEQVR4nN2XMU4CQRRA3xILEw4AMUELChpICNEGTDyApZ0W9HAFbkDtEaCCxHgHewpLLbiBlDRCwf7g/uVndsIms+srf2Zm89/8PzMbjRZfO4DV6jMiB7rd9sn1rHglj4+eQyQGNL5GJMOsyPrFNSC4TOjMnwc3AMw/1olxL3F8puLBDVzowOtTE4Dx8huwq9dis/0F4PG2kYj/xHFNcAOpGhADgpgQLBNi6qFzdVg4jsvivfplYvxw+l6MLkjVgCZl5JgUcDTyx8wO4K5VA+D+upqYL5kLwQ04a8DCVRv6fLBqp7wGhKxdYhHcgLMLNDpjje/JWT4DWSlNF5gG9F5Ld+jb8ty3ZHADzjeh3kttQI/3JbiBVA3oTHxN+FIcA1n3UDL2vTMsghuI+pM3rwnWH9D/6QIXef1FC8EN7AH1gZQLodJ6HAAAAABJRU5ErkJggg==) 2 2,pointer}
-body{margin:0;background:var(--tile) fixed;color:var(--ink);font:12px/1.7 Dot,Gulim,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+html:not(.on) .site{visibility:hidden;animation:late 0s 8s forwards!important}.on .site{animation:come .25s}@keyframes late{to{visibility:visible}}@keyframes come{from{opacity:0}}   /* 다 준비되면 한 번에 보여줌. 8초가 넘으면 그냥 보여줌 */
+body{margin:0;background:var(--tile,none) #e4f1fa fixed;color:var(--ink);font:12px/1.7 Dot,Gulim,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
 img{image-rendering:pixelated;max-width:100%}
 a{color:var(--hot)}h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -845,6 +846,10 @@ $('#blood').append(...['A', 'B', 'O', 'AB'].map(b => el('button', { class: 'btn'
   addEventListener('click', e => { if (e.clientX || e.clientY) for (let k = 0; k < 5; k++) pop(e.clientX + k * 6 - 12, e.clientY); });
   let last = 0; addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.timeStamp - last > 220) { last = e.timeStamp; pop(e.clientX, e.clientY + 14); } }); }
 draw(); words();
+/* 레이스, 로고, 캐릭터 그림이 오면 한 번에 보여줌 (늦어도 1.5초 뒤) */
+{ const css = (q, k) => { const e = $(q); return e ? [...getComputedStyle(e)[k].matchAll(/url\("([^"]+)"\)/g)].map(m => m[1]) : []; };
+  const all = [...css('.site', 'borderImageSource'), ...css('.head', 'backgroundImage'), ...css('.menu', 'backgroundImage'), ...css('.list a', 'backgroundImage'), ...[...document.querySelectorAll('.logo img,.doll img')].map(i => i.src)];
+  Promise.race([Promise.all(all.map(u => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = u; }))), new Promise(ok => setTimeout(ok, 1500))]).then(() => root.classList.add('on')); }
 if (MENU.some(m => m.id === 'guestbook') || WID.some(w => w.id === 'word')) loadGB();
 })();
 </script>

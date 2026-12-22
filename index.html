@@ -7,6 +7,8 @@
 <meta name="claude:search" content="쭌식이의 링크모아. 2000년대 한국 개인 홈페이지 감성의 링크 허브로, 내 캐릭터와 하늘색 레이스 편지지 위에 페이지 링크를 모아 둔다. 프로필, 방명록, 즐겨찾기, BGM이 있다. Y2K retro pixel homepage, link in bio.">
 <link rel="icon" href="assets/icons/favicon.png">
 <link rel="stylesheet" href="css/style.css">
+<link rel="preload" as="script" href="js/letter.js">
+<link rel="preload" as="script" href="js/app.js">
 </head>
 <body>
 <div class="site">
@@ -43,7 +45,7 @@
 <script>
 /* zzun.world 는 배포 때 복사된 파일을 보여주므로, 관리자에서 저장한 최신 내용은 Vercel 주소에서 바로 받아옴. 못 받으면 복사된 내용 사용 */
 (async () => {
-  const dir = new URL('.', document.baseURI).href;
+  const dir = new URL('.', document.baseURI).href, d = document.documentElement.dataset; d.skin = SITE.skin === 'lacepink' ? 'lacepink' : 'laceblue'; d.kind = 'lace';   // 바탕과 레이스 그림부터 미리 받기
   try {
     const live = new URL(SITE.guestbookApi).origin;
     if (live !== location.origin && !(parent !== window && parent.SITE_DRAFT)) {

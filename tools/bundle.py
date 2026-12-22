@@ -16,6 +16,7 @@ tune = f"assets/bgm/{C['bgm'].get('tune') or 'hop'}.mp3"
 used[tune] = uri(R / tune)
 h = (R / 'index.html').read_text()
 h = re.sub(r'<link rel="icon"[^>]*>\n', '', h)
+h = re.sub(r'<link rel="preload"[^>]*>\n', '', h)
 h = re.sub(r'src="(assets/[^"]+)"', lambda m: f'src="{uri(R / m[1])}"', h)
 h = h.replace('<link rel="stylesheet" href="css/style.css">', '<style>' + css + '</style>')
 h = re.sub(r'<script>document\.write.*</script>', lambda m: '<script>window.ASSETS=' + json.dumps(used) + ';\n' + cfg + '</script>', h)

@@ -17,7 +17,8 @@
 *{box-sizing:border-box}
 html{cursor:url(../assets/icons/cursor.png) 2 2,auto}
 a,button{cursor:url(../assets/icons/cursor.png) 2 2,pointer}
-body{margin:0;background:var(--tile) fixed;color:var(--ink);font:12px/1.7 Dot,Gulim,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+html:not(.on) .site{visibility:hidden;animation:late 0s 8s forwards!important}.on .site{animation:come .25s}@keyframes late{to{visibility:visible}}@keyframes come{from{opacity:0}}   /* 다 준비되면 한 번에 보여줌. 8초가 넘으면 그냥 보여줌 */
+body{margin:0;background:var(--tile,none) #e4f1fa fixed;color:var(--ink);font:12px/1.7 Dot,Gulim,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
 img{image-rendering:pixelated;max-width:100%}
 a{color:var(--hot)}h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
 button,input,textarea,select{font:inherit;color:inherit}
