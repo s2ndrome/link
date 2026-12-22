@@ -23,7 +23,7 @@ const guests = () => store.get('guest', []);
 
 /* ---------- 편지지 목록 ---------- */
 const TITLE_W = { candy: 480, cloud: 420, ice: 466, jewel: 428, lace: 394, laceblue: 466, lacepink: 466, purple: 562, star: 524, wedding: 406 };
-const mark = i => S.themes[theme].kind === 'lace' ? img(`assets/themes/${theme}/tr${i % 7 + 1}.png`) : ({
+const mark = i => S.themes[theme].kind === 'lace' ? el('b', { class: 'num', text: i + 1 + '.' }) : ({
   ice: () => el('b', { class: 'num', text: i + 1 + '.' }), purple: () => el('b', { class: 'num', text: i + 1 + '위' }), jewel: () => '',
   star: () => img('assets/icons/li-star.png', 40), lace: () => img('assets/icons/li-tulip.png', 38), candy: () => img(`assets/icons/li-candy${'abcdefg'[i % 7]}.png`, 68),
   cloud: () => img(i % 2 ? 'assets/icons/li-pillow.png' : 'assets/icons/li-heart.png', 36), wedding: () => img('assets/icons/li-daisy.png', 36),
