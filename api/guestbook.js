@@ -82,8 +82,25 @@ async function readBody(req) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
 }
 
+// 다른 주소에서 불러도 되는 곳. Vercel 주소는 Vercel 이 알려주는 값을 씀
+const ALLOW = ['https://zzun.world', 'https://s2ndrome.web.app', ...[process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_URL].filter(Boolean).map(h => 'https://' + h)];
+function cors(req, res) {
+  const o = req.headers.origin;
+  res.setHeader('Vary', 'Origin');
+  if (!o) return true;
+  if (!ALLOW.includes(o)) return o === 'https://' + req.headers.host; // 같은 주소면 그대로 허용
+  res.setHeader('Access-Control-Allow-Origin', o);
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Admin-Token');
+  res.setHeader('Access-Control-Max-Age', '86400');
+  return true;
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  const ok = cors(req, res);
+  if (req.method === 'OPTIONS') { res.statusCode = ok ? 204 : 403; return res.end(); }
+  if (!ok) return res.status(403).json({ error: 'origin', message: '이 주소에서는 방명록을 쓸 수 없어요.' });
   if (!process.env.GB_TOKEN || !process.env.GB_REPO) return res.status(503).json({ error: 'setup', message: '방명록 서버 설정(GB_TOKEN, GB_REPO)이 아직 없어요.' });
   try {
     const owner = await isOwner(req);

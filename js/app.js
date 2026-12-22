@@ -23,12 +23,13 @@ const doll = () => A(S.character || 'assets/character/my.webp');
 const card = (icon, title, ...c) => el('section', { class: 'card' }, el('div', { class: 'pad' }, el('h1', { class: 'ttl' }, img(`assets/icons/${icon}.png`), title, img(`assets/icons/${icon}.png`)), ...c));
 const field = (label, input) => el('label', {}, label, input);
 
-/* ---------- 방명록 (api/guestbook.js 가 저장) ---------- */
+/* ---------- 방명록 (Vercel 의 api/guestbook.js 가 저장) ---------- */
+const GB_API = S.guestbookApi || 'api/guestbook';                     // zzun.world 는 파일만 보여주므로 Vercel 전체 주소를 써야 함
 let GB = { state: 'wait', list: [], owner: false };
 async function gb(data) {
   const h = {}; try { const t = localStorage.getItem('s2_token') || sessionStorage.getItem('s2_token'); if (t) h['x-admin-token'] = t; } catch {}
   if (data) h['Content-Type'] = 'application/json';
-  let r, d; try { r = await fetch('api/guestbook', { method: data ? 'POST' : 'GET', headers: h, body: data && JSON.stringify(data), cache: 'no-store' }); d = await r.json(); } catch { throw new Error('방명록에 연결하지 못했어요. 잠시 뒤에 다시 해주세요.'); }
+  let r, d; try { r = await fetch(GB_API, { method: data ? 'POST' : 'GET', headers: h, body: data && JSON.stringify(data), cache: 'no-store' }); d = await r.json(); } catch { throw new Error('방명록에 연결하지 못했어요. 잠시 뒤에 다시 해주세요.'); }
   if (!r.ok) throw new Error(d.message || '잠시 뒤에 다시 해주세요.'); return d;
 }
 async function loadGB() { try { const d = await gb(); GB = { state: 'ok', list: d.entries, owner: d.owner }; } catch (e) { GB = { state: 'err', list: [], owner: false, msg: e.message }; } words(); if (page()[0] === 'guestbook') entries(); }

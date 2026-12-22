@@ -35,6 +35,10 @@ async function save() {
   const bad = D.links.findIndex(l => !l.name.trim() || !url(l.url));
   if (bad >= 0) { tab = 'links'; draw(); msg(`${bad + 1}번 링크의 이름과 주소를 확인해 주세요. 주소는 https:// 로 시작해야 해요.`, 'error'); $(`#c${bad}`)?.scrollIntoView({ block: 'center' }); return; }
   if (!D.siteName.trim()) { tab = 'base'; draw(); msg('홈페이지 이름을 적어주세요.', 'error'); return; }
+  if ((D.guestbookApi || '').trim()) {
+    const a = url(D.guestbookApi); if (!a.startsWith('https://')) { tab = 'base'; draw(); msg('방명록 서버 주소를 확인해 주세요. https:// 로 시작하는 Vercel 주소예요.', 'error'); return; }
+    D.guestbookApi = new URL('/api/guestbook', a).href;                  // 주소 앞부분만 넣어도 되게
+  } else D.guestbookApi = '';
   D.links.forEach(l => { l.name = l.name.trim(); l.url = url(l.url); });
   busy = true; bar(); msg('저장하는 중이에요...');
   try {
@@ -51,7 +55,7 @@ async function save() {
     const base = (await api(`/git/commits/${head}`)).tree.sha, t = await api('/git/trees', 'POST', { base_tree: base, tree }), c = await api('/git/commits', 'POST', { message: '관리자 페이지에서 수정', tree: t.sha, parents: [head] });
     try { await api(`/git/refs/heads/${branch}`, 'PATCH', { sha: c.sha, force: false }); } catch (e) { throw e.status === 422 || e.status === 409 ? new Error('방금 다른 곳에서 저장됐어요. 저장을 한 번 더 눌러주세요.') : e; }
     baseSha = mine; saved = str(); for (const p in files) if (used.has(p)) files[p].done = true;
-    msg('저장했어요! 1~2분 뒤 홈페이지에 보여요. 안 바뀌면 새로고침해 주세요.', 'done');
+    msg('저장했어요! zzun.world에는 talk 배포를 한 번 돌린 뒤에 보여요.', 'done');
   } catch (e) { msg(e.message, 'error'); }
   busy = false; bar(); draw();
 }
@@ -101,7 +105,8 @@ const TABS = {
   base: ['기본', () => [input(D, 'siteName', '홈페이지 이름', { maxlength: 24, small: '이름을 바꾸면 위쪽 로고가 글자로 바뀌어요. 그림 로고를 쓰려면 아래에 넣어주세요.' }),
     photo(D, 'logo', '로고 그림', '비워두면 기본 로고가 나와요. 가로로 긴 투명 PNG가 좋아요.', 'logo', 1400),
     pick(D, 'skin', '색', [['laceblue', '아이스 레이스 (하늘색)'], ['lacepink', '핑크 레이스 (분홍색)']]),
-    input(D, 'footer', '맨 아래 인사말', { maxlength: 80 }), input(D, 'copyright', '맨 아래 저작권 글자', { maxlength: 100 })]],
+    input(D, 'footer', '맨 아래 인사말', { maxlength: 80 }), input(D, 'copyright', '맨 아래 저작권 글자', { maxlength: 100 }),
+    input(D, 'guestbookApi', '방명록 서버 주소', { type: 'url', placeholder: 'https://내프로젝트.vercel.app', small: 'Vercel 프로젝트 주소를 넣어요. 비어 있으면 zzun.world 방명록이 안 돼요.' })]],
   char: ['캐릭터', () => [photo(D, 'character', '메인 캐릭터', '홈 화면과 프로필에 나와요. 배경이 투명한 전신 그림이 좋아요.', 'char', 1600, 'assets/character/my.webp'), pick(D, 'characterSide', '캐릭터 위치', [['right', '오른쪽'], ['left', '왼쪽']]),
     photo(D, 'characterFace', "'오늘의 기분' 얼굴 사진", '정사각형에 가까운 그림이 좋아요.', 'face', 800, 'assets/character/my-face.webp'), input(D, 'mood', '오늘의 기분 글', { maxlength: 40 })]],
   profile: ['프로필', () => [el('h2', { text: '프로필 칸' }), ...D.profile.map((r, i) => el('div', { class: 'card' }, acts(D.profile, i, r.label || '새 칸'), el('div', { class: 'two' }, input(r, 'label', '칸 이름', { maxlength: 20 }), input(r, 'value', '내용', { maxlength: 200 })))), plus(D.profile, () => ({ label: '', value: '' }), '칸 추가')]],

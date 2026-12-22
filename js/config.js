@@ -34,7 +34,7 @@ window.SITE = {
     {
       "name": "zzunsta",
       "desc": "한 줄 소개",
-      "url": "https://s2ndrome.github.io/zzunsta/",
+      "url": "https://zzun.world/insta/",
       "show": true,
       "banner": true
     },
@@ -170,6 +170,7 @@ window.SITE = {
   ],
   "footer": "놀러와 주셔서 고마워요! 또 오세요~",
   "copyright": "COPYRIGHT(C) 2026 쭌식이의 링크모아 ALL RIGHTS RESERVED.",
+  "guestbookApi": "",
   "github": {
     "owner": "s2ndrome",
     "repo": "link",
