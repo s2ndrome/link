@@ -194,8 +194,8 @@ $('#blood').append(...['A', 'B', 'O', 'AB'].map(b => el('button', { class: 'btn'
 /* ---------- BGM ---------- */
 { const TUNES = { hop: ['폴짝폴짝 젤리', 38.4], dress: ['꾸미기 놀이', 30.96773], candy: ['별사탕 오르골', 33.48837] };   // [이름, 한 바퀴 길이(초)]  tools/bgm.py 로 만든 곡
   const id = TUNES[S.bgm.tune] ? S.bgm.tune : 'hop', [name, len] = TUNES[id], own = S.bgm.src, t = S.bgm.title, btn = $('#bgm');
-  $('#bgmtitle').textContent = '♬ ' + (!own && (!t || t === '내장 멜로디') ? name : t); let on = false, ac, node, audio;
-  const show = (txt = on ? '♪ BGM ON' : '♪ BGM OFF') => { btn.textContent = txt; btn.setAttribute('aria-pressed', on); };
+  const words = t && t !== '내장 멜로디' ? t : '♬ ' + (own ? 'BGM' : name); $('#bgmtitle').textContent = words; $('#bgmtitle').style.animationDuration = 5 + words.length * .2 + 's'; let on = false, ac, node, audio;
+  const show = (txt = on ? S.bgm.on || '♪ BGM ON' : S.bgm.off || '♪ BGM OFF') => { btn.textContent = txt; btn.setAttribute('aria-pressed', on); }; show();
   const start = async () => {                                          // 앞뒤로 이어지는 부분이 붙어 있어서 끊김 없이 반복됨
     const src = A(`assets/bgm/${id}.mp3`), raw = src.startsWith('data:') ? Uint8Array.from(atob(src.split(',')[1]), c => c.charCodeAt(0)).buffer : await fetch(src).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); });
     const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = await ac.decodeAudioData(raw); n.loop = true; n.loopStart = .5; n.loopEnd = .5 + len; g.gain.value = .6; n.connect(g).connect(ac.destination); n.start(0, .5); return n;

@@ -48,8 +48,8 @@ main:focus{outline:0}
 .box h2{font-size:12px;line-height:22px;text-align:center;background:var(--gl);color:var(--ink);text-shadow:1px 0 #fff,-1px 0 #fff,0 1px #fff,0 -1px #fff,1px 1px #fff,-1px -1px #fff,2px 0 #fff,-2px 0 #fff}
 .in{padding:8px 6px}
 .mini{text-align:center}.pic{height:172px;width:100%;object-fit:cover;object-position:50% 4%;background:var(--tile);border:1px dashed var(--ln)}
-.lcd{background:#28324a;color:#a8ffd8;border:2px inset #aab;padding:2px 6px;margin-bottom:6px;white-space:nowrap;overflow:hidden}
-.lcd span{display:inline-block;animation:mq 7s linear infinite}@keyframes mq{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
+.lcd{container-type:inline-size;background:#28324a;color:#a8ffd8;border:2px inset #aab;padding:2px 6px;margin-bottom:6px;white-space:nowrap;overflow:hidden}
+.lcd span{display:inline-block;animation:mq 7s linear infinite}@keyframes mq{from{transform:translateX(100cqw)}to{transform:translateX(-100%)}}
 #bgm{width:100%}
 .cal table{width:100%;border-collapse:collapse;text-align:center;font-family:Dot9;font-size:10px;line-height:18px}.cal caption{font:700 12px Dot;padding-bottom:4px}.cal td.now{background:var(--gl);font-weight:700;outline:1px solid var(--ln)}.cal td:first-child,.cal th:first-child{color:#c4257a}
 .recent li{border-bottom:1px dotted var(--ln);padding:2px 0}.recent a{color:var(--ink);text-decoration:none;display:block}.recent a:hover{color:var(--hot);text-decoration:underline wavy}
