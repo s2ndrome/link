@@ -27,7 +27,7 @@ async function load() {
   owner = (await api('/user', 'GET', undefined, GH)).login;   // 저장소 주인 = 토큰 주인 (공개 파일에 아이디를 안 적으려고)
   const info = await api(''); if (info.permissions && !info.permissions.push) throw new Error(WHY[403]);
   branch = G.branch || info.default_branch;
-  const f = await read(CFG); baseSha = f.sha; D = parse(text(f.content)); for (const [k, v] of Object.entries(FIRST)) D[k] ??= structuredClone(v); saved = str(); files = {};
+  const f = await read(CFG); baseSha = f.sha; D = parse(text(f.content)); for (const [k, v] of Object.entries(FIRST)) D[k] ??= structuredClone(v); D.bgm.from ??= D.bgm.src ? 'file' : 'tune'; saved = str(); files = {};
 }
 const uploads = d => new Set(JSON.stringify(d).match(/assets\/upload\/[^"]+/g) || []);
 
@@ -94,7 +94,7 @@ const touch = () => { bar(); if (!busy) msg(dirty() ? '저장 안 한 내용이 
 const input = (o, k, label, p = {}) => { const id = 'f' + ++uid, { small, ...a } = p;
   return el('div', {}, el('label', { for: id }, label, small ? el('small', { text: small }) : null), el('input', { id, type: 'text', value: o[k] ?? '', ...a, oninput: e => { o[k] = e.target.value; touch(); } })); };
 const check = (o, k, label) => el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: o[k] !== false && !!(o[k] ?? true), onchange: e => { o[k] = e.target.checked; draw(); touch(); } }), label);
-const pick = (o, k, label, opts) => { const id = 'f' + ++uid; return el('div', {}, el('label', { for: id, text: label }), el('select', { id, onchange: e => { o[k] = e.target.value; if (/On$|Side$/.test(k)) draw(); touch(); } }, ...opts.map(([v, t]) => el('option', { value: v, text: t, selected: o[k] === v })))); };
+const pick = (o, k, label, opts) => { const id = 'f' + ++uid; return el('div', {}, el('label', { for: id, text: label }), el('select', { id, onchange: e => { o[k] = e.target.value; if (/On$|Side$|^from$/.test(k)) draw(); touch(); } }, ...opts.map(([v, t]) => el('option', { value: v, text: t, selected: o[k] === v })))); };
 const acts = (arr, i, name) => { const mv = d => () => { arr.splice(i + d, 0, arr.splice(i, 1)[0]); draw(); touch(); };
   return el('div', { class: 'acts' }, name == null ? null : el('b', { text: name }), el('button', { class: 'sub sm', type: 'button', text: '↑', 'aria-label': '위로', disabled: !i, onclick: mv(-1) }), el('button', { class: 'sub sm', type: 'button', text: '↓', 'aria-label': '아래로', disabled: i === arr.length - 1, onclick: mv(1) }),
     el('button', { class: 'del sm', type: 'button', text: '삭제', onclick: e => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = '정말 삭제'; return; } arr.splice(i, 1); draw(); touch(); } })); };
@@ -122,6 +122,16 @@ const pics = fs => fs.filter(f => f.type.startsWith('image/'));
 const pasteBtn = take => el('button', { class: 'sub sm', type: 'button', text: '붙여넣기', onclick: async () => {
   let fs = []; try { for (const it of await navigator.clipboard.read()) { const t = it.types.find(t => t.startsWith('image/')); if (t) fs.push(new File([await it.getType(t)], 'paste', { type: t })); } } catch { return msg('브라우저가 클립보드를 막았어요. 이 칸 위에 마우스를 올리고 Ctrl+V 를 눌러주세요.', 'error'); }
   fs.length ? take(fs) : msg('복사한 그림이 없어요. 그림을 먼저 복사해 주세요.', 'error'); } });
+/* 유튜브 주소에서 영상 번호 11글자만 (js/app.js 와 같은 규칙) */
+const tubeId = u => ((u || '').match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live|v)\/)([\w-]{11})(?![\w-])/) || [])[1] || '';
+const tubeForm = () => {
+  const box = el('div', {}); let at;
+  const see = () => { const id = tubeId(D.bgm.yt), now = id || !!D.bgm.yt; if (now === at) return; at = now;
+    box.replaceChildren(id ? el('iframe', { class: 'tube', title: '유튜브 미리 듣기', allow: 'encrypted-media; fullscreen', referrerpolicy: 'strict-origin-when-cross-origin', src: `https://www.youtube.com/embed/${id}?rel=0` })
+      : el('p', { class: 'status' + (D.bgm.yt ? ' error' : ''), text: D.bgm.yt ? '노래 하나가 열리는 유튜브 주소를 넣어주세요. 재생목록 주소는 안 돼요.' : '' })); };
+  const f = input(D.bgm, 'yt', '유튜브 주소', { type: 'url', maxlength: 300, placeholder: 'https://youtu.be/...', small: '유튜브에서 공유를 누르고 복사한 주소를 붙여넣어요. 유튜브 뮤직과 쇼츠 주소도 돼요.' }); f.addEventListener('input', see); see();
+  return [f, box, el('p', { class: 'hint', text: '위에서 재생해 보고 "동영상을 재생할 수 없음"이 나오면 다른 영상을 골라주세요. 가수나 소속사가 유튜브 밖에서 못 틀게 막아둔 영상이에요. 그럴 때 홈페이지에서는 내장 음악이 나와요.' })];
+};
 const photo = (o, k, label, small, kind, max, base = '') => {
   const swap = v => { o[k] = v; if (CROP[k]) delete D[CROP[k]]; if (k === 'character') delete D.charPose; };
   const take = fs => fs[0] && tryAdd(async () => swap(await addImage(fs[0], kind, max)));
@@ -228,11 +238,12 @@ const TABS = {
   bgm: ['BGM', () => [el('h2', { text: '보이는 문구' }), input(D.bgm, 'title', '전광판 문구', { maxlength: 200, small: '까만 칸에 흘러가는 글씨예요. 비워두면 곡 이름이 나와요.', placeholder: '♬ 어서와요~ 노래 듣고 가세요 ♡' }),
       el('div', { class: 'two' }, input(D.bgm, 'off', '버튼 글씨 (꺼져 있을 때)', { maxlength: 14, placeholder: '♪ BGM OFF' }), input(D.bgm, 'on', '버튼 글씨 (나오는 중일 때)', { maxlength: 14, placeholder: '♪ BGM ON' })),
       ...D.widgets.filter(w => w.id === 'bgm').map(w => input(w, 'title', '칸 제목', { maxlength: 20 })), el('h2', { text: '재생' }), el('div', { class: 'checks', style: 'margin-bottom:6px' }, check(D.bgm, 'auto', '홈페이지에 들어오면 자동으로 틀기')), el('p', { class: 'hint', text: '브라우저가 소리를 막는 경우에는 방문자가 화면을 처음 누르는 순간 나와요. 방문자가 BGM을 직접 끄면 그 탭에서는 다시 틀지 않아요.' }),
-      ...(D.bgm.src ? [] : [el('h2', { text: '내장 음악' }), el('p', { class: 'hint', text: '이 홈페이지를 위해 새로 만든 곡이에요. 들어보고 마음에 드는 걸 골라요.' }),
-      ...[['hop', '폴짝폴짝 젤리', '미니게임처럼 빠르고 통통 튀어요'], ['dress', '꾸미기 놀이', '옷입히기 게임처럼 살랑살랑해요'], ['candy', '별사탕 오르골', '반짝반짝한 왈츠예요']].map(([k, n, d]) => el('div', { class: 'card' }, el('label', { class: 'check', style: 'margin:0 0 10px' }, el('input', { type: 'radio', name: 'tune', checked: (D.bgm.tune || 'hop') === k, onchange: () => { D.bgm.tune = k; touch(); } }), el('span', {}, el('b', { text: n }), ' ' + d)), el('audio', { controls: true, preload: 'none', style: 'width:100%', src: `../assets/bgm/${k}.mp3`, onplay: e => document.querySelectorAll('#panel audio').forEach(x => x !== e.target && x.pause()) }))), el('h2', { text: '내 음악 쓰기' })]),
-    el('label', {}, '음악 파일', el('small', { text: '비워두면 위에서 고른 내장 음악이 나와요. mp3, 20MB까지. 직접 만들었거나 써도 되는 음악만 넣어주세요.' })),
+      el('h2', { text: '음악' }), pick(D.bgm, 'from', '어떤 음악을 틀까요?', [['yt', '유튜브 노래'], ['file', '내 음악 파일'], ['tune', '내장 음악']]),
+      ...(D.bgm.from === 'yt' ? tubeForm() : []), ...(D.bgm.from !== 'tune' ? [] : [el('p', { class: 'hint', text: '이 홈페이지를 위해 새로 만든 곡이에요. 들어보고 마음에 드는 걸 골라요.' }),
+      ...[['hop', '폴짝폴짝 젤리', '미니게임처럼 빠르고 통통 튀어요'], ['dress', '꾸미기 놀이', '옷입히기 게임처럼 살랑살랑해요'], ['candy', '별사탕 오르골', '반짝반짝한 왈츠예요']].map(([k, n, d]) => el('div', { class: 'card' }, el('label', { class: 'check', style: 'margin:0 0 10px' }, el('input', { type: 'radio', name: 'tune', checked: (D.bgm.tune || 'hop') === k, onchange: () => { D.bgm.tune = k; touch(); } }), el('span', {}, el('b', { text: n }), ' ' + d)), el('audio', { controls: true, preload: 'none', style: 'width:100%', src: `../assets/bgm/${k}.mp3`, onplay: e => document.querySelectorAll('#panel audio').forEach(x => x !== e.target && x.pause()) }))), ]),
+    ...(D.bgm.from !== 'file' ? [] : [el('label', {}, '음악 파일', el('small', { text: '비워두면 내장 음악이 나와요. mp3, 20MB까지. 직접 만들었거나 써도 되는 음악만 넣어주세요.' })),
     D.bgm.src ? el('audio', { controls: true, src: src(D.bgm.src) }) : null, el('div', { class: 'checks' }, el('label', { class: 'file' }, '음악 고르기', el('input', { type: 'file', accept: 'audio/*,.mp3,.m4a,.ogg', onchange: e => e.target.files[0] && tryAdd(async () => { const f = e.target.files[0], ext = (f.name.match(/\.(mp3|m4a|ogg|wav)$/i) || [])[1]; if (!ext) throw new Error('mp3, m4a, ogg, wav 파일만 넣을 수 있어요.'); if (f.size > 2e7) throw new Error('음악은 20MB까지 넣을 수 있어요.'); D.bgm.src = keep(f, 'bgm', ext.toLowerCase()); }) })),
-      D.bgm.src ? el('button', { class: 'del', type: 'button', text: '빼기', onclick: () => { D.bgm.src = ''; draw(); touch(); } }) : null)]],
+      D.bgm.src ? el('button', { class: 'del', type: 'button', text: '빼기', onclick: () => { D.bgm.src = ''; draw(); touch(); } }) : null)])]],
   widget: ['메뉴·위젯', () => [el('h2', { text: '위쪽 메뉴' }), el('p', { class: 'hint', text: 'WIDGET은 휴대폰에서만 보이고, 누르면 아래 위젯들이 나와요.' }), ...D.menu.map(m => el('div', { class: 'card' + (m.show === false ? ' off' : '') }, input(m, 'label', { home: '홈', profile: '프로필', guestbook: '방명록', favorite: '즐겨찾기', widget: '위젯 (휴대폰)' }[m.id], { maxlength: 12 }), m.id === 'home' ? null : check(m, 'show', '보이기'))),
     el('h2', { text: '위젯' }), ...D.widgets.map(w => el('div', { class: 'card' + (w.show === false ? ' off' : '') }, el('div', { class: 'two' }, input(w, 'title', '제목', { maxlength: 20 }), input(w, 'tab', '휴대폰 버튼 이름', { maxlength: 6 })), check(w, 'show', '보이기'))),
     el('h2', { text: '운세 문구' }), el('p', { class: 'hint', text: '혈액형을 누르면 이 중 하나가 무작위로 나와요. 한 줄에 하나씩 적어요.' }), el('textarea', { style: 'height:180px;padding:12px', 'aria-label': '운세 문구', oninput: e => { D.fortunes = e.target.value.split('\n').map(s => s.trim()).filter(Boolean); touch(); } }, D.fortunes.join('\n'))]],

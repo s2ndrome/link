@@ -234,3 +234,6 @@ dialog.ask::backdrop{background:rgb(150 190 220/.6);opacity:1}[data-skin=lacepin
 @media(max-width:560px){.pf .laced.laced{width:244px;height:364px}.pf .laced[data-shape=sq]{width:244px;height:244px}.pf .laced[data-shape=wide]{width:min(284px,100%);height:224px}.pf dl div{grid-template-columns:92px minmax(0,1fr)}.pf dd{padding:8px 12px}.fav.fav{padding:12px 10px}}
 @media(prefers-reduced-motion:reduce){.fav a:hover i img{animation:none}}
 @media(max-width:350px){.pf .laced[data-shape=wide]{width:244px;height:194px}}
+
+.tube{display:block;width:100%;height:120px;border:0;border-radius:8px;margin:0 0 6px;background:#28324a}
+@media(max-width:1000px){.tube{height:auto;aspect-ratio:16/9}}
