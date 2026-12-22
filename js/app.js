@@ -33,11 +33,11 @@ const field = (label, input) => el('label', {}, label, input);
 const post = (p, kind) => el('article', { class: 'post', id: 'p-' + p.id },
   el('h3', {}, p.title || p.name, el('span', { text: p.date }), p.mood ? el('span', { text: '기분: ' + p.mood }) : null),
   el('div', { class: 'b', text: p.body }),
-  p.mine ? el('button', { class: 'del', type: 'button', text: '지우기', onclick: () => { if (confirm('이 글을 지울까요?')) { store.set(kind, store.get(kind, []).filter(x => x.id !== p.id)); draw(); } } }) : null);
+  p.mine ? el('button', { class: 'del', type: 'button', text: '지우기', onclick: e => { if (e.target.dataset.sure) { store.set(kind, store.get(kind, []).filter(x => x.id !== p.id)); draw(); } else { e.target.dataset.sure = 1; e.target.textContent = '정말 지울까요? (한 번 더)'; } } }) : null);
 const save = (kind, f) => {
   const o = Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, v.trim()]));
   if (Object.values(o).some(v => !v)) return;
-  store.set(kind, [{ id: Date.now().toString(36), date: day(), mine: true, ...o }, ...store.get(kind, [])]); draw();
+  store.set(kind, [{ id: Date.now().toString(36), date: day(), mine: true, ...o }, ...store.get(kind, [])]); store.set('draft-' + page()[0], {}); draw();
 };
 const VIEW = {
   home: () => el('div', { class: 'letter' }, el('div', { class: 'paper' },
@@ -57,22 +57,24 @@ const VIEW = {
     ...(guests().length ? guests().map(p => post(p, 'guest')) : [el('p', { class: 'note', text: '아직 글이 없어요. 첫 번째로 흔적을 남겨주세요!' })])),
   favorite: () => card('favorite', '즐겨찾기', el('div', { class: 'fav' }, ...S.links.map((l, i) => el('a', { href: l.url, target: '_blank', rel: 'noopener' }, img(`assets/icons/li-candy${'abcdefg'[i % 7]}.png`), el('span', {}, el('b', { text: l.name }), el('span', { text: l.desc })))))),
   archive: () => { const g = {}; diary().forEach(p => (g[p.date.slice(0, 7)] ??= []).push(p));
-    return card('archive', '글 창고', el('div', { class: 'arc' }, ...Object.entries(g).flatMap(([m, ps]) => [el('h3', {}, el('i', { text: `${m.replace('-', '년 ')}월 (${ps.length})` })), ...ps.map(p => el('a', { href: '#diary/' + p.id, text: `${p.date.slice(5)}  ${p.title}` }))]))); },
+    return card('archive', '글 창고', el('div', { class: 'arc' }, ...Object.entries(g).flatMap(([m, ps]) => [el('h3', {}, el('i', { text: `${m.replace('-', '년 ')}월 (${ps.length})` })), ...ps.map(p => el('a', { href: '#diary-' + p.id, text: `${p.date.slice(5)}  ${p.title}` }))]))); },
 };
 
 /* ---------- 그리기 ---------- */
-const page = () => { const [p, id] = location.hash.slice(1).split('/'); return [VIEW[p] ? p : 'home', id]; };
+const page = () => { const [p, id] = location.hash.slice(1).split('-'); return [VIEW[p] ? p : 'home', id]; };
 function draw() {
   const [p, id] = page(), t = S.themes[theme];
-  root.dataset.theme = theme; root.dataset.side = S.characterSide || t.side;
+  root.dataset.skin = theme; root.dataset.side = S.characterSide || t.side;
   $('#main').replaceChildren(VIEW[p]());
+  const f = $('.write'), key = 'draft-' + p;                       // 쓰다 만 글 되살리기
+  if (f) { for (const [k, v] of Object.entries(store.get(key, {}))) if (f.elements[k]) f.elements[k].value = v; f.oninput = () => store.set(key, Object.fromEntries(new FormData(f))); }
   $('#logo').src = A(`assets/themes/${theme}/logo.png`);
   document.querySelectorAll('[data-doll]').forEach(i => i.src = doll());
   document.querySelectorAll('#menu a').forEach(a => a.hash === '#' + p ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.querySelectorAll('#picker button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === theme));
   const d = diary(); $('#moodline').textContent = d[0] ? `오늘은 ${d[0].mood} 모드` : '';
-  $('#recent').replaceChildren(...d.slice(0, 4).map((x, i) => el('li', {}, el('a', { href: '#diary/' + x.id }, x.title + ' ', i ? null : el('img', { class: 'gif', src: A('assets/gif/new.gif'), alt: 'NEW', width: 40 })))));
-  $('#recentg').replaceChildren(...(guests().length ? guests().slice(0, 4).map(x => el('li', {}, el('a', { href: '#guestbook/' + x.id, text: `${x.name}: ${x.body.slice(0, 18)}` }))) : [el('li', {}, el('a', { href: '#guestbook', text: '방명록 남기러 가기' }))]));
+  $('#recent').replaceChildren(...d.slice(0, 4).map((x, i) => el('li', {}, el('a', { href: '#diary-' + x.id }, x.title + ' ', i ? null : el('img', { class: 'gif', src: A('assets/gif/new.gif'), alt: 'NEW', width: 40 })))));
+  $('#recentg').replaceChildren(...(guests().length ? guests().slice(0, 4).map(x => el('li', {}, el('a', { href: '#guestbook-' + x.id, text: `${x.name}: ${x.body.slice(0, 18)}` }))) : [el('li', {}, el('a', { href: '#guestbook', text: '방명록 남기러 가기' }))]));
   if (id) document.getElementById('p-' + id)?.scrollIntoView({ block: 'center' });
 }
 addEventListener('hashchange', () => { draw(); if (!page()[1]) { $('#main').focus({ preventScroll: true }); if (innerWidth < 1000 || scrollY > 300) $('#menu').scrollIntoView(); } });
