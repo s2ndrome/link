@@ -173,7 +173,13 @@ $('#menu').append(...MENU.map(m => el('a', { href: path(m.id), 'data-p': m.id, o
   for (let i = 1 - f; i <= last; i += 7) tb.append(el('tr', {}, ...Array.from({ length: 7 }, (_, k) => { const d = i + k, ok = d > 0 && d <= last; return el('td', { text: ok ? d : '', ...(d === n.getDate() ? { class: 'now' } : {}) }); })));
   $('#cal').append(tb); }
 
-$('#ban').append(...LINKS.filter(l => l.banner).map(l => el('a', to(l), el('b', {}, l.name, key(l)))));
+/* 놀러가기: 배너 그림(없으면 이름), 링크에서 고른 것, 맨 아래 내 배너와 가져갈 코드 */
+{ const web = u => /^(https?|mailto):/i.test(u || ''), pic = b => b.img || (/^https:/i.test(b.src || '') ? b.src : ''), name = b => el('b', {}, b.name || '배너', key(b));
+  const ban = b => { const p = pic(b), i = p && el('img', { src: A(p), alt: b.name || '배너', referrerpolicy: 'no-referrer' }), a = el(b.lock || web(b.url) ? 'a' : 'span', { class: 'bn' + (p ? ' bpic' : ''), ...(b.lock || web(b.url) ? to(b) : {}) }, i || name(b), i && key(b));
+    if (i && !b.img) i.onerror = () => { a.classList.remove('bpic'); a.replaceChildren(name(b)); }; return a; };
+  const box = $('#ban'); box.dataset.cols = S.bannerCols || '1'; box.append(...[...(S.banners || []), ...LINKS.filter(l => l.banner)].map(ban));
+  if (S.myBanner) { const at = new URL(A(S.myBanner), document.baseURI).href, home = new URL(ROOT || '.', document.baseURI).href, safe = s => s.replace(/[&"<>]/g, c => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' })[c]), code = `<a href="${home}" target="_blank"><img src="${at}" alt="${safe(S.siteName)}"></a>`;
+    box.append(el('div', { class: 'mine' }, el('p', { text: '내 배너' }), el('img', { src: A(S.myBanner), alt: S.siteName + ' 배너' }), el('button', { class: 'btn', type: 'button', text: '코드 복사', onclick: async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(code); b.textContent = '복사했어요!'; setTimeout(() => { b.textContent = '코드 복사'; }, 2000); } catch { prompt('이 코드를 복사해 주세요', code); } } }))); } }
 $('#stk').append(...S.stickers.map(x => img(x)));
 $('#blood').append(...['A', 'B', 'O', 'AB'].map(b => el('button', { class: 'btn', type: 'button', text: b + '형', onclick: () => { $('#fort').textContent = `${b}형: ` + S.fortunes[Math.floor(Math.random() * S.fortunes.length)]; } })));
 

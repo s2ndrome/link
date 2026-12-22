@@ -22,12 +22,12 @@ const text = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,
 const parse = t => JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
 const print = d => '/* 홈페이지 내용. 관리자 페이지(/zzun/)에서 저장하면 이 파일이 새로 써집니다. */\nwindow.SITE = ' + JSON.stringify(d, null, 2) + ';\n';
 const read = path => api(`/contents/${path}?ref=${encodeURIComponent(branch)}`);
-const FIRST = { tabTitle: '', favicon: 'assets/icons/favicon.png', cursorOn: 'on', cursor: 'assets/icons/cursor.png', cursorLink: '', cursorSize: '32', cursorSpot: 'corner', clickOn: 'on', clickPic: '' };
+const FIRST = { tabTitle: '', favicon: 'assets/icons/favicon.png', cursorOn: 'on', cursor: 'assets/icons/cursor.png', cursorLink: '', cursorSize: '32', cursorSpot: 'corner', clickOn: 'on', clickPic: '', banners: [], bannerCols: '1', myBanner: '' };
 async function load() {
   owner = (await api('/user', 'GET', undefined, GH)).login;   // 저장소 주인 = 토큰 주인 (공개 파일에 아이디를 안 적으려고)
   const info = await api(''); if (info.permissions && !info.permissions.push) throw new Error(WHY[403]);
   branch = G.branch || info.default_branch;
-  const f = await read(CFG); baseSha = f.sha; D = parse(text(f.content)); for (const [k, v] of Object.entries(FIRST)) D[k] ??= v; saved = str(); files = {};
+  const f = await read(CFG); baseSha = f.sha; D = parse(text(f.content)); for (const [k, v] of Object.entries(FIRST)) D[k] ??= structuredClone(v); saved = str(); files = {};
 }
 const uploads = d => new Set(JSON.stringify(d).match(/assets\/upload\/[^"]+/g) || []);
 
@@ -38,7 +38,7 @@ const aes = async (pw, salt, n, use) => crypto.subtle.deriveKey({ name: 'PBKDF2'
 async function seal(u, pw) { const s = crypto.getRandomValues(new Uint8Array(16)), i = crypto.getRandomValues(new Uint8Array(12)), n = 600000; return { s: b6(s), i: b6(i), n, d: b6(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: i }, await aes(pw, s, n, 'encrypt'), new TextEncoder().encode(u)))) }; }
 const open = async (k, pw) => new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un6(k.i) }, await aes(pw, un6(k.s), k.n, 'decrypt'), un6(k.d)));
 const PW = 6, pwOk = l => l.lock || !l.secret || (l.pw || '').trim().length >= PW;
-const publicLink = (l, lock) => ({ name: l.name, desc: l.desc, url: lock ? '' : l.url, show: l.show, banner: l.banner, ...(lock && { lock }) });
+const publicLink = (l, lock) => ({ name: l.name, desc: l.desc, url: lock ? '' : l.url, show: l.show, banner: l.banner, ...(l.img && { img: l.img }), ...(lock && { lock }) });
 const sealed = async d => { const o = JSON.parse(JSON.stringify(d)); o.links = await Promise.all(o.links.map(async l => publicLink(l, l.lock || (l.secret ? await seal(l.url, l.pw) : null)))); return o; };
 
 /* 저장한 내용이 실제 주소에 나올 때까지 지켜봄 */
@@ -57,12 +57,15 @@ const url = v => { v = v.trim(); if (!v) return ''; if (!/^[a-z][a-z0-9+.-]*:/i.
 async function save() {
   const bad = D.links.findIndex(l => !l.name.trim() || (!l.lock && !url(l.url)) || !pwOk(l));
   if (bad >= 0) { tab = 'links'; draw(); msg(pwOk(D.links[bad]) ? `${bad + 1}번 링크의 이름과 주소를 확인해 주세요. 주소는 https:// 로 시작해야 해요.` : `${bad + 1}번 링크의 비밀번호를 ${PW}글자 이상으로 적어주세요.`, 'error'); $(`#c${bad}`)?.scrollIntoView({ block: 'center' }); return; }
+  const bb = D.banners.findIndex(b => (!b.img && !(b.src || '').trim() && !b.name.trim()) || (b.url.trim() && !url(b.url)) || (!b.img && (b.src || '').trim() && !url(b.src).startsWith('https:')));
+  if (bb >= 0) { tab = 'ban'; draw(); msg(`${bb + 1}번 배너를 확인해 주세요. 그림이나 이름이 있어야 하고, 주소는 https:// 로 시작해야 해요.`, 'error'); $(`#b${bb}`)?.scrollIntoView({ block: 'center' }); return; }
   if (!D.siteName.trim()) { tab = 'base'; draw(); msg('홈페이지 이름을 적어주세요.', 'error'); return; }
   if ((D.guestbookApi || '').trim()) {
     const a = url(D.guestbookApi); if (!a.startsWith('https://')) { tab = 'base'; draw(); msg('방명록 서버 주소를 확인해 주세요. https:// 로 시작하는 Vercel 주소예요.', 'error'); return; }
     D.guestbookApi = new URL('/api/guestbook', a).href;                  // 주소 앞부분만 넣어도 되게
   } else D.guestbookApi = '';
   D.links.forEach(l => { l.name = l.name.trim(); if (!l.lock) l.url = url(l.url); });
+  D.banners = D.banners.map(b => ({ name: b.name.trim(), url: url(b.url), ...(b.img ? { img: b.img } : (b.src || '').trim() ? { src: url(b.src) } : {}) }));
   busy = true; bar(); msg('저장하는 중이에요...');
   try {
     const head = (await api(`/git/ref/heads/${branch}`)).object.sha, now = await read(CFG);
@@ -97,7 +100,7 @@ const acts = (arr, i, name) => { const mv = d => () => { arr.splice(i + d, 0, ar
     el('button', { class: 'del sm', type: 'button', text: '삭제', onclick: e => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = '정말 삭제'; return; } arr.splice(i, 1); draw(); touch(); } })); };
 const plus = (arr, make, label) => el('button', { class: 'sub', type: 'button', text: '+ ' + label, onclick: () => { arr.push(make()); draw(); touch(); const c = $('#panel').querySelectorAll('.card'); const f = c[c.length - 1]?.querySelector('input[type=text]'); f?.focus(); f?.scrollIntoView({ block: 'center' }); } });
 const live = () => { try { return new URL(D.guestbookApi).origin; } catch { return ''; } };
-const src = p => files[p]?.url || (live() && p.startsWith(UP) ? live() + '/' : '../') + p;
+const src = p => /^https?:/.test(p) ? p : files[p]?.url || (live() && p.startsWith(UP) ? live() + '/' : '../') + p;
 const drops = (box, take) => { box.ondragover = e => { e.preventDefault(); box.classList.add('over'); }; box.ondragleave = () => box.classList.remove('over'); box.ondrop = e => { e.preventDefault(); box.classList.remove('over'); take([...e.dataTransfer.files]); }; return box; };
 
 /* 사진은 webp 로 줄이고(위치 정보 등도 지워짐) 움짤은 그대로 */
@@ -108,7 +111,7 @@ async function addImage(file, kind, max) {
   else {
     let bm; try { bm = await createImageBitmap(file); } catch { throw new Error('이 그림은 열 수 없어요. 다른 파일로 해주세요.'); }
     const s = Math.min(1, max / Math.max(bm.width, bm.height)), c = el('canvas'); c.width = Math.max(1, Math.round(bm.width * s)); c.height = Math.max(1, Math.round(bm.height * s)); const w = c.width, h = c.height; if (kind === 'icon') c.width = c.height = Math.max(w, h); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bm, (c.width - w) / 2, (c.height - h) / 2, w, h);
-    blob = await new Promise(r => c.toBlob(r, flat ? 'image/png' : 'image/webp', .9)); ext = blob.type === 'image/webp' ? 'webp' : 'png';
+    blob = await new Promise(r => c.toBlob(r, flat || kind === 'banner' ? 'image/png' : 'image/webp', .9)); ext = blob.type === 'image/webp' ? 'webp' : 'png';
   }
   return keep(blob, kind, ext);
 }
@@ -117,8 +120,11 @@ const tryAdd = async fn => { try { await fn(); draw(); touch(); } catch (e) { ms
 const photo = (o, k, label, small, kind, max, base = '') => {
   const take = fs => fs[0] && tryAdd(async () => { o[k] = await addImage(fs[0], kind, max); });
   return el('div', {}, el('label', {}, label, el('small', { text: small })), drops(el('div', { class: 'pic' }, o[k] ? el('img', { src: src(o[k]), alt: label }) : el('div', { class: 'none', text: '없음' }),
-    el('div', {}, el('label', { class: 'file sm' }, '사진 고르기', el('input', { type: 'file', accept: 'image/*', onchange: e => take([...e.target.files]) })), o[k] !== base ? el('button', { class: 'del sm', type: 'button', text: base ? '처음 사진으로' : '빼기', onclick: () => { o[k] = base; draw(); touch(); } }) : null)), take));
+    el('div', {}, el('label', { class: 'file sm' }, '사진 고르기', el('input', { type: 'file', accept: 'image/*', onchange: e => take([...e.target.files]) })), (o[k] || '') !== base ? el('button', { class: 'del sm', type: 'button', text: base ? '처음 사진으로' : '빼기', onclick: () => { o[k] = base; draw(); touch(); } }) : null)), take));
 };
+
+const addBanners = fs => { fs = fs.filter(f => f.type.startsWith('image/')); if (fs.length) tryAdd(async () => { for (const f of fs) D.banners.push({ name: '', url: '', img: await addImage(f, 'banner', 800) }); }); };
+addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/')); if (D && tab === 'ban' && f.length) { e.preventDefault(); addBanners(f); } });
 
 /* 링크 주소 칸: 보통 / 잠그는 중 / 이미 잠김 */
 const address = l => {
@@ -138,6 +144,14 @@ const TABS = {
       el('div', { class: 'two' }, input(l, 'name', '이름', { maxlength: 30 }), input(l, 'desc', '한 줄 소개', { maxlength: 60 })), ...address(l),
       el('div', { class: 'checks' }, check(l, 'show', '홈페이지에 보이기'), check(l, 'banner', "'놀러가기' 칸에도 보이기")))),
     plus(D.links, () => ({ name: '', desc: '', url: '', show: true, banner: false }), '링크 추가')]],
+  ban: ['배너', () => [el('h2', { text: `배너 ${D.banners.length}개` }), el('p', { class: 'hint', text: "'놀러가기' 칸에 이 순서대로 나와요. 여러 장을 한 번에 골라도 되고, 복사한 그림을 여기서 붙여넣어도(Ctrl+V) 돼요. 움짤(GIF)도 움직여요." }),
+      drops(el('div', { class: 'pic' }, el('div', {}, el('label', { class: 'file' }, '+ 배너 그림 넣기', el('input', { type: 'file', accept: 'image/*', multiple: true, onchange: e => addBanners([...e.target.files]) })), el('button', { class: 'sub', type: 'button', text: '그림 없이 추가', onclick: () => { D.banners.push({ name: '', url: '', img: '' }); draw(); touch(); } })))  , addBanners),
+      ...D.banners.map((b, i) => el('div', { class: 'card bnr', id: 'b' + i }, acts(D.banners, i, `${i + 1}. ${b.name || '새 배너'}`), el('div', { class: 'two' }, input(b, 'name', '이름', { maxlength: 30 }), input(b, 'url', '누르면 갈 주소', { type: 'url', placeholder: 'https://', inputmode: 'url' })),
+        photo(b, 'img', '배너 그림', '비워두면 이름이 글자로 나와요.', 'banner', 800), b.img ? null : input(b, 'src', '또는 그림 주소', { type: 'url', placeholder: 'https://', small: '친구 홈페이지에 있는 배너를 그대로 쓸 때 넣어요. 그림 파일 자체의 주소여야 해요.' }))),
+      pick(D, 'bannerCols', '한 줄에 몇 개', [['1', '1개 (크게)'], ['2', '2개 (작게)']]),
+      el('h2', { text: '내 링크를 배너로' }), el('p', { class: 'hint', text: '체크한 링크도 위 배너들 아래에 나와요. 그림을 넣으면 그림으로, 없으면 이름으로 보여요. 이름과 주소는 링크 탭에서 고쳐요.' }),
+      ...D.links.map(l => el('div', { class: 'card bnr' + (l.banner ? '' : ' off') }, check(l, 'banner', (l.name || '새 링크') + (l.lock || l.secret ? ' 🔒' : '') + (l.show === false ? ' (숨긴 링크라 안 보여요)' : '')), l.banner ? photo(l, 'img', '배너 그림', '비워두면 이름이 글자로 나와요.', 'banner', 800) : null)),
+      el('h2', { text: '내 배너' }), photo(D, 'myBanner', '친구들이 가져갈 내 배너', "넣으면 맨 아래에 '코드 복사' 버튼과 함께 나와요. 200×40 같은 작은 크기가 좋아요.", 'banner', 800)]],
   base: ['기본', () => [el('h2', { text: '이름과 로고' }), input(D, 'siteName', '홈페이지 이름', { maxlength: 24, small: '이름을 바꾸면 위쪽 로고가 글자로 바뀌어요. 그림 로고를 쓰려면 아래에 넣어주세요.' }),
     photo(D, 'logo', '로고 그림', '비워두면 기본 로고가 나와요. 가로로 긴 투명 PNG가 좋아요.', 'logo', 1400),
     el('h2', { text: '브라우저 탭' }), input(D, 'tabTitle', '탭에 보이는 글자', { maxlength: 40, placeholder: `☆ ${D.siteName} ☆`, small: '비워두면 홈페이지 이름이 나와요.' }),
@@ -174,7 +188,7 @@ function draw() {
   $('#panel').replaceChildren(...TABS[tab][1]().filter(Boolean)); bar();
 }
 /* 미리보기: 저장 전 내용을 iframe 이 읽어 감 */
-function preview() { window.SITE_DRAFT = JSON.parse(str()); window.SITE_DRAFT.links = window.SITE_DRAFT.links.map(l => publicLink({ ...l, url: url(l.url || '') || '#' }, l.lock || (l.secret ? {} : null))); window.DRAFT_FILES = Object.fromEntries(Object.entries(files).map(([p, f]) => [p, f.url])); const w = $('#frame').contentWindow; if ($('#frame').src) w.location.reload(); else $('#frame').src = '../index.html'; }
+function preview() { window.SITE_DRAFT = JSON.parse(str()); window.SITE_DRAFT.links = window.SITE_DRAFT.links.map(l => publicLink({ ...l, url: url(l.url || '') || '#' }, l.lock || (l.secret ? {} : null))); window.SITE_DRAFT.banners.forEach(b => { b.url = url(b.url); if (b.src) b.src = url(b.src); }); window.DRAFT_FILES = Object.fromEntries(Object.entries(files).map(([p, f]) => [p, f.url])); const w = $('#frame').contentWindow; if ($('#frame').src) w.location.reload(); else $('#frame').src = '../index.html'; }
 
 /* ---------- 시작 ---------- */
 const box = { get: () => { try { return localStorage.getItem('s2_token') || sessionStorage.getItem('s2_token') || ''; } catch { return ''; } }, set: (t, k) => { try { (k ? localStorage : sessionStorage).setItem('s2_token', t); } catch {} }, clear: () => { try { localStorage.removeItem('s2_token'); sessionStorage.removeItem('s2_token'); } catch {} } };

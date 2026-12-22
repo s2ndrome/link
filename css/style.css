@@ -56,7 +56,7 @@ main:focus{outline:0}
 .stk{min-height:140px;align-content:start;display:grid;grid-template-columns:repeat(2,1fr);justify-items:center;gap:4px;background:radial-gradient(var(--mid) 1px,transparent 1.5px) 0 0/10px 10px}.stk img{width:64px;height:60px;object-fit:contain}.stk img:hover{animation:wig .3s steps(2) infinite}@keyframes wig{50%{transform:rotate(8deg)}}
 .foot{text-align:center;padding:14px 8px 18px;background:var(--gl);border-top:3px double #fff}.foot p{background:#fff;width:fit-content;margin:4px auto;padding:1px 10px}.foot .copy{font:10px/16px Dot9}
 
-.ban{display:grid;gap:6px}.ban a{display:block;border:2px outset #fff;background:var(--gl);text-align:center;padding:9px 2px;text-decoration:none;line-height:18px}.ban a b{background:#fff;padding:1px 8px;color:var(--hot)}.ban a:hover{border-style:inset}
+.ban{display:grid;gap:6px}.ban .bn{display:block;border:2px outset #fff;background:var(--gl);text-align:center;padding:9px 2px;text-decoration:none;line-height:18px}.ban .bn b{background:#fff;padding:1px 8px;color:var(--hot)}.ban a.bn:hover{border-style:inset}
 .blood{display:grid;grid-template-columns:1fr 1fr;gap:4px}.blood .btn{padding:3px 0}.fort{margin-top:6px;padding:6px;border:1px dashed var(--ln);background:var(--pale);min-height:62px;font:17px/1.25 Hand}
 
 /* ---- 이미지 편지지 (HOME) ---- */
@@ -184,7 +184,7 @@ dialog.ask::backdrop{background:rgb(150 190 220/.6);opacity:1}[data-skin=lacepin
  .side{display:contents}.side .box{display:none;grid-column:1/-1}#menu a[data-p=widget]{display:flex}[data-page=widget] main{display:none}[data-page=widget] .side .box.on{display:block}html:not([data-page=widget]) .wtabs{display:none}
  .wtabs{display:flex;flex-wrap:wrap;gap:4px;grid-column:1/-1}.wtabs .btn{flex:1 1 22%}.wtabs .btn{border-width:16px 4px;border-image-width:12px}
  #w-mood .in{display:flex;align-items:center;gap:14px;text-align:left}#w-mood .pic{width:132px;height:150px;flex:none}
- #w-stk .stk{grid-template-columns:repeat(4,1fr)}#w-ban .in,#w-luck .blood{grid-template-columns:1fr 1fr}.ban a{padding:13px 2px}.cal table{font-size:12px;line-height:26px}.recent a{padding:9px 0}
+ #w-stk .stk{grid-template-columns:repeat(4,1fr)}#w-ban .in,#w-luck .blood{grid-template-columns:1fr 1fr}.ban .bn{padding:13px 2px}.cal table{font-size:12px;line-height:26px}.recent a{padding:9px 0}
 }
 @media(max-width:620px){
  .site{width:100%;margin:0 0 20px;border-width:20px;border-image-width:20px}
@@ -210,3 +210,6 @@ dialog.ask::backdrop{background:rgb(150 190 220/.6);opacity:1}[data-skin=lacepin
 
 /* 한마디: 방명록 최근 3개를 자르지 않고 전부. 아주 길면 이 칸 안에서 스크롤 */
 #recentg{max-height:340px;overflow-y:auto;scrollbar-width:thin}#recentg a{display:block;font-size:11px;line-height:1.45;letter-spacing:-.2px;word-break:normal;padding:3px 0;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+/* 배너 그림: 비율 그대로 칸 너비에 맞춤 */
+.ban{align-items:center}.ban>*{min-width:0}.ban[data-cols="2"]{grid-template-columns:1fr 1fr}.ban .bn.bpic{position:relative;border:0;padding:0;background:none;line-height:0}.ban .bpic img,.ban .mine img{display:block;width:100%;height:auto}.ban a.bpic:hover img{filter:brightness(1.07) saturate(1.1)}.ban .bpic .lk{position:absolute;right:4px;bottom:4px;background:var(--ink);filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
+.ban .mine{grid-column:1/-1;text-align:center;border-top:1px dotted var(--ln);padding-top:6px}.ban .mine p{margin:0 0 4px}.ban .mine img{max-width:240px;margin:auto}.ban .mine .btn{margin-top:6px}

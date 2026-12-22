@@ -28,3 +28,6 @@ header{display:flex;align-items:center;gap:12px}header h1{flex:1}
 @media(min-width:1000px){#app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:20px;max-width:1240px;margin:auto;align-items:start}#peek{display:none}}
 @media(max-width:999px){#view{display:none}.peek #view{display:block}.peek #edit{display:none}}
 @media(max-width:560px){body{padding:12px 8px 130px}main{padding:18px 14px}.two{grid-template-columns:1fr}.bar{flex-wrap:wrap}.bar .status{flex:1 1 100%}.bar button{flex:1;padding:0 8px}input,select,textarea{font-size:16px!important}}
+
+.bnr .pic img,.bnr .pic .none{width:160px;height:64px}.bnr>.check{margin:0}
+.card .pic .file{margin:0!important}.pic:not(.card .pic){margin-bottom:12px}
