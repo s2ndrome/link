@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>관리자 페이지</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<main id="login">
+  <h1>관리자 페이지</h1>
+  <p class="hint">GitHub 토큰을 넣으면 링크, 프로필, 사진 등을 코드 없이 바꿀 수 있어요.</p>
+  <form id="loginform">
+    <label for="token">GitHub 토큰</label>
+    <input type="password" id="token" placeholder="github_pat_..." autocomplete="off" required>
+    <label class="check"><input type="checkbox" id="keep" checked> 이 브라우저에서 로그인 유지 (공용 컴퓨터에서는 끄세요)</label>
+    <button id="go">들어가기</button>
+    <p class="status" id="loginmsg" role="alert"></p>
+  </form>
+  <details>
+    <summary>토큰은 어떻게 만들어요? (처음 한 번만)</summary>
+    <ol>
+      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 토큰 만들기</a>를 열어요.</li>
+      <li>이름을 적고 만료일을 골라요. 만료되면 새로 만들어 넣으면 돼요.</li>
+      <li>Repository access에서 <b>Only select repositories</b>를 고르고 <code id="repo"></code>만 선택해요.</li>
+      <li>Permissions에서 <b>Contents</b>를 <b>Read and write</b>로 바꿔요.</li>
+      <li>Generate token을 누르고 나온 글자를 복사해서 위에 붙여넣어요.</li>
+    </ol>
+    <p class="hint">토큰은 비밀번호와 같아요. 다른 사람에게 보내지 마세요. 이 페이지는 토큰을 GitHub에만 보내요.</p>
+  </details>
+</main>
+<div id="app" hidden>
+  <main id="edit">
+    <header><h1>관리자 페이지</h1><a href="../" target="_blank">홈페이지 보기</a><button class="sub sm" id="logout">로그아웃</button></header>
+    <nav class="nav" id="nav" role="tablist"></nav>
+    <section id="panel" role="tabpanel"></section>
+  </main>
+  <aside id="view"><p class="hint">미리보기 (아직 저장 전이에요)</p><iframe id="frame" title="미리보기"></iframe></aside>
+</div>
+<div class="bar" id="bar" hidden><p class="status" id="status" role="status"></p><button class="sub" id="peek">미리보기</button><button class="sub" id="undo">되돌리기</button><button id="save" disabled>저장</button></div>
+<script src="../js/config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

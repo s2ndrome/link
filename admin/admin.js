@@ -1,0 +1,142 @@
+(() => {
+const $ = s => document.querySelector(s), G = window.SITE.github, REPO = `https://api.github.com/repos/${G.owner}/${G.repo}`, CFG = 'js/config.js', UP = 'assets/upload/';
+const el = (t, p = {}, ...c) => {
+  const e = document.createElement(t);
+  for (const [k, v] of Object.entries(p)) k.startsWith('on') ? e.addEventListener(k.slice(2), v) : k === 'text' ? e.textContent = v : v === true ? e.setAttribute(k, '') : v !== false && e.setAttribute(k, v);
+  e.append(...c.filter(x => x != null)); return e;
+};
+let token = '', branch = '', baseSha = '', saved = '', D, tab = 'links', files = {}, busy = false, uid = 0;   // files: 아직 안 올린 파일 { 경로: {blob, url} }
+const str = () => JSON.stringify(D), dirty = () => D && str() !== saved;
+
+/* ---------- GitHub ---------- */
+const WHY = { 401: '토큰이 맞지 않거나 만료됐어요. 새 토큰을 넣어주세요.', 403: '이 토큰에는 저장 권한이 없어요. Contents를 Read and write로 바꿔주세요.', 404: '저장소를 찾지 못했어요. 토큰에서 이 저장소를 선택했는지 확인해 주세요.' };
+async function api(path, method = 'GET', body) {
+  let r; try { r = await fetch(REPO + path, { method, cache: 'no-store', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }, body: body && JSON.stringify(body) }); }
+  catch { throw new Error('GitHub에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(WHY[r.status] || `GitHub 오류 (${r.status}) ${d.message || ''}`), { status: r.status });
+  return d;
+}
+const b64 = async blob => { const u = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+const text = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
+const parse = t => JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+const print = d => '/* 홈페이지 내용. 관리자 페이지(/admin/)에서 저장하면 이 파일이 새로 써집니다. */\nwindow.SITE = ' + JSON.stringify(d, null, 2) + ';\n';
+const read = path => api(`/contents/${path}?ref=${encodeURIComponent(branch)}`);
+async function load() {
+  const info = await api(''); if (info.permissions && !info.permissions.push) throw new Error(WHY[403]);
+  branch = G.branch || info.default_branch;
+  const f = await read(CFG); baseSha = f.sha; D = parse(text(f.content)); saved = str(); files = {};
+}
+const uploads = d => new Set(JSON.stringify(d).match(/assets\/upload\/[^"]+/g) || []);
+
+/* ---------- 저장: 바뀐 것 전부를 커밋 1개로 ---------- */
+const url = v => { v = v.trim(); if (!v) return ''; if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = 'https://' + v; try { const u = new URL(v); return /^(https?|mailto):$/.test(u.protocol) ? v : ''; } catch { return ''; } };
+async function save() {
+  const bad = D.links.findIndex(l => !l.name.trim() || !url(l.url));
+  if (bad >= 0) { tab = 'links'; draw(); msg(`${bad + 1}번 링크의 이름과 주소를 확인해 주세요. 주소는 https:// 로 시작해야 해요.`, 'error'); $(`#c${bad}`)?.scrollIntoView({ block: 'center' }); return; }
+  if (!D.siteName.trim()) { tab = 'base'; draw(); msg('홈페이지 이름을 적어주세요.', 'error'); return; }
+  D.links.forEach(l => { l.name = l.name.trim(); l.url = url(l.url); });
+  busy = true; bar(); msg('저장하는 중이에요...');
+  try {
+    const head = (await api(`/git/ref/heads/${branch}`)).object.sha, now = await read(CFG);
+    if (now.sha !== baseSha) throw new Error('다른 곳에서 먼저 저장된 내용이 있어요. 덮어쓰지 않으려고 멈췄어요.\n고친 내용을 따로 적어두고 새로고침한 뒤 다시 저장해 주세요.');
+    const used = uploads(D), tree = [], old = parse(text(now.content)), put = async (path, content, encoding) => tree.push({ path, mode: '100644', type: 'blob', sha: (await api('/git/blobs', 'POST', { content, encoding })).sha });
+    for (const [p, f] of Object.entries(files)) if (used.has(p) && !f.done) await put(p, await b64(f.blob), 'base64');
+    for (const p of uploads(old)) if (!used.has(p)) tree.push({ path: p, mode: '100644', type: 'blob', sha: null });   // 안 쓰게 된 파일 정리
+    if (old.siteName !== D.siteName) {                                  // 공유할 때 보이는 제목
+      const h = text((await read('index.html')).content), safe = D.siteName.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+      await put('index.html', h.replace(/<title>.*?<\/title>/, () => `<title>☆ ${safe} ☆</title>`), 'utf-8');
+    }
+    const out = print(D); await put(CFG, out, 'utf-8'); const mine = tree.at(-1).sha;
+    const base = (await api(`/git/commits/${head}`)).tree.sha, t = await api('/git/trees', 'POST', { base_tree: base, tree }), c = await api('/git/commits', 'POST', { message: '관리자 페이지에서 수정', tree: t.sha, parents: [head] });
+    try { await api(`/git/refs/heads/${branch}`, 'PATCH', { sha: c.sha, force: false }); } catch (e) { throw e.status === 422 || e.status === 409 ? new Error('방금 다른 곳에서 저장됐어요. 저장을 한 번 더 눌러주세요.') : e; }
+    baseSha = mine; saved = str(); for (const p in files) if (used.has(p)) files[p].done = true;
+    msg('저장했어요! 1~2분 뒤 홈페이지에 보여요. 안 바뀌면 새로고침해 주세요.', 'done');
+  } catch (e) { msg(e.message, 'error'); }
+  busy = false; bar(); draw();
+}
+
+/* ---------- 화면 조각 ---------- */
+let mt; const msg = (t, k = '') => { $('#status').textContent = t; $('#status').className = 'status ' + k; };
+const bar = () => { $('#save').disabled = busy || !dirty(); $('#undo').disabled = busy || !dirty(); };
+const touch = () => { bar(); if (!busy) msg(dirty() ? '저장 안 한 내용이 있어요' : ''); clearTimeout(mt); mt = setTimeout(preview, 500); };
+const input = (o, k, label, p = {}) => { const id = 'f' + ++uid, { small, ...a } = p;
+  return el('div', {}, el('label', { for: id }, label, small ? el('small', { text: small }) : null), el('input', { id, type: 'text', value: o[k] ?? '', ...a, oninput: e => { o[k] = e.target.value; touch(); } })); };
+const check = (o, k, label) => el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: o[k] !== false && !!(o[k] ?? true), onchange: e => { o[k] = e.target.checked; draw(); touch(); } }), label);
+const pick = (o, k, label, opts) => { const id = 'f' + ++uid; return el('div', {}, el('label', { for: id, text: label }), el('select', { id, onchange: e => { o[k] = e.target.value; touch(); } }, ...opts.map(([v, t]) => el('option', { value: v, text: t, selected: o[k] === v })))); };
+const acts = (arr, i, name) => { const mv = d => () => { arr.splice(i + d, 0, arr.splice(i, 1)[0]); draw(); touch(); };
+  return el('div', { class: 'acts' }, name == null ? null : el('b', { text: name }), el('button', { class: 'sub sm', type: 'button', text: '↑', 'aria-label': '위로', disabled: !i, onclick: mv(-1) }), el('button', { class: 'sub sm', type: 'button', text: '↓', 'aria-label': '아래로', disabled: i === arr.length - 1, onclick: mv(1) }),
+    el('button', { class: 'del sm', type: 'button', text: '삭제', onclick: e => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = '정말 삭제'; return; } arr.splice(i, 1); draw(); touch(); } })); };
+const plus = (arr, make, label) => el('button', { class: 'sub', type: 'button', text: '+ ' + label, onclick: () => { arr.push(make()); draw(); touch(); const c = $('#panel').querySelectorAll('.card'); const f = c[c.length - 1]?.querySelector('input[type=text]'); f?.focus(); f?.scrollIntoView({ block: 'center' }); } });
+const src = p => files[p]?.url || '../' + p;
+const drops = (box, take) => { box.ondragover = e => { e.preventDefault(); box.classList.add('over'); }; box.ondragleave = () => box.classList.remove('over'); box.ondrop = e => { e.preventDefault(); box.classList.remove('over'); take([...e.dataTransfer.files]); }; return box; };
+
+/* 사진은 webp 로 줄이고(위치 정보 등도 지워짐) 움짤은 그대로 */
+async function addImage(file, kind, max) {
+  if (!/^image\/(png|jpe?g|webp|gif|avif|bmp)$/.test(file.type)) throw new Error('PNG, JPG, WEBP, GIF 그림만 넣을 수 있어요.');
+  let blob = file, ext = 'gif';
+  if (file.type === 'image/gif') { if (file.size > 8e6) throw new Error('움짤은 8MB까지 넣을 수 있어요.'); }
+  else {
+    let bm; try { bm = await createImageBitmap(file); } catch { throw new Error('이 그림은 열 수 없어요. 다른 파일로 해주세요.'); }
+    const s = Math.min(1, max / Math.max(bm.width, bm.height)), c = el('canvas'); c.width = Math.max(1, Math.round(bm.width * s)); c.height = Math.max(1, Math.round(bm.height * s)); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+    blob = await new Promise(r => c.toBlob(r, 'image/webp', .9)); ext = blob.type === 'image/webp' ? 'webp' : 'png';
+  }
+  return keep(blob, kind, ext);
+}
+const keep = (blob, kind, ext) => { const p = `${UP}${kind}-${Date.now().toString(36)}${(++uid).toString(36)}.${ext}`; files[p] = { blob, url: URL.createObjectURL(blob) }; return p; };
+const tryAdd = async fn => { try { await fn(); draw(); touch(); } catch (e) { msg(e.message, 'error'); } };
+const photo = (o, k, label, small, kind, max, base = '') => {
+  const take = fs => fs[0] && tryAdd(async () => { o[k] = await addImage(fs[0], kind, max); });
+  return el('div', {}, el('label', {}, label, el('small', { text: small })), drops(el('div', { class: 'pic' }, o[k] ? el('img', { src: src(o[k]), alt: label }) : el('div', { class: 'none', text: '없음' }),
+    el('div', {}, el('label', { class: 'file sm' }, '사진 고르기', el('input', { type: 'file', accept: 'image/*', onchange: e => take([...e.target.files]) })), o[k] !== base ? el('button', { class: 'del sm', type: 'button', text: base ? '처음 사진으로' : '빼기', onclick: () => { o[k] = base; draw(); touch(); } }) : null)), take));
+};
+
+/* ---------- 탭 ---------- */
+const TABS = {
+  links: ['링크', () => [el('h2', { text: `링크 ${D.links.length}개` }), el('p', { class: 'hint', text: '홈 화면에 이 순서대로 나와요. 아래쪽 4개는 캐릭터 옆이라 소개를 짧게 적는 게 예뻐요.' }),
+    ...D.links.map((l, i) => el('div', { class: 'card' + (l.show === false ? ' off' : ''), id: 'c' + i }, acts(D.links, i, `${i + 1}. ${l.name || '새 링크'}`),
+      el('div', { class: 'two' }, input(l, 'name', '이름', { maxlength: 30 }), input(l, 'desc', '한 줄 소개', { maxlength: 60 })), input(l, 'url', '주소', { type: 'url', placeholder: 'https://', inputmode: 'url' }),
+      el('div', { class: 'checks' }, check(l, 'show', '홈페이지에 보이기'), check(l, 'banner', "'놀러가기' 칸에도 보이기")))),
+    plus(D.links, () => ({ name: '', desc: '', url: '', show: true, banner: false }), '링크 추가')]],
+  base: ['기본', () => [input(D, 'siteName', '홈페이지 이름', { maxlength: 24, small: '이름을 바꾸면 위쪽 로고가 글자로 바뀌어요. 그림 로고를 쓰려면 아래에 넣어주세요.' }),
+    photo(D, 'logo', '로고 그림', '비워두면 기본 로고가 나와요. 가로로 긴 투명 PNG가 좋아요.', 'logo', 1400),
+    pick(D, 'skin', '색', [['laceblue', '아이스 레이스 (하늘색)'], ['lacepink', '핑크 레이스 (분홍색)']]),
+    input(D, 'footer', '맨 아래 인사말', { maxlength: 80 }), input(D, 'copyright', '맨 아래 저작권 글자', { maxlength: 100 })]],
+  char: ['캐릭터', () => [photo(D, 'character', '메인 캐릭터', '홈 화면과 프로필에 나와요. 배경이 투명한 전신 그림이 좋아요.', 'char', 1600, 'assets/character/my.webp'), pick(D, 'characterSide', '캐릭터 위치', [['right', '오른쪽'], ['left', '왼쪽']]),
+    photo(D, 'characterFace', "'오늘의 기분' 얼굴 사진", '정사각형에 가까운 그림이 좋아요.', 'face', 800, 'assets/character/my-face.webp'), input(D, 'mood', '오늘의 기분 글', { maxlength: 40 })]],
+  profile: ['프로필', () => [el('h2', { text: '프로필 칸' }), ...D.profile.map((r, i) => el('div', { class: 'card' }, acts(D.profile, i, r.label || '새 칸'), el('div', { class: 'two' }, input(r, 'label', '칸 이름', { maxlength: 20 }), input(r, 'value', '내용', { maxlength: 200 })))), plus(D.profile, () => ({ label: '', value: '' }), '칸 추가')]],
+  stk: ['스티커북', () => { const take = fs => tryAdd(async () => { for (const f of fs) D.stickers.push(await addImage(f, 'stk', 400)); });
+    return [el('h2', { text: `스티커 ${D.stickers.length}개` }), el('p', { class: 'hint', text: '여러 장을 한 번에 골라도 돼요. 투명 PNG와 움짤(GIF)도 돼요.' }), drops(el('div', { class: 'pic' }, el('div', {}, el('label', { class: 'file' }, '+ 스티커 넣기', el('input', { type: 'file', accept: 'image/*', multiple: true, onchange: e => take([...e.target.files]) })))), take),
+      el('div', { class: 'stks' }, ...D.stickers.map((s, i) => el('div', { class: 'card' }, el('img', { src: src(s), alt: `스티커 ${i + 1}` }), acts(D.stickers, i))))]; }],
+  bgm: ['BGM', () => [input(D.bgm, 'title', '곡 제목', { maxlength: 60 }), el('label', {}, '음악 파일', el('small', { text: '비워두면 내장 멜로디가 나와요. mp3, 20MB까지. 직접 만들었거나 써도 되는 음악만 넣어주세요.' })),
+    D.bgm.src ? el('audio', { controls: true, src: src(D.bgm.src) }) : null, el('div', { class: 'checks' }, el('label', { class: 'file' }, '음악 고르기', el('input', { type: 'file', accept: 'audio/*,.mp3,.m4a,.ogg', onchange: e => e.target.files[0] && tryAdd(async () => { const f = e.target.files[0], ext = (f.name.match(/\.(mp3|m4a|ogg|wav)$/i) || [])[1]; if (!ext) throw new Error('mp3, m4a, ogg, wav 파일만 넣을 수 있어요.'); if (f.size > 2e7) throw new Error('음악은 20MB까지 넣을 수 있어요.'); D.bgm.src = keep(f, 'bgm', ext.toLowerCase()); }) })),
+      D.bgm.src ? el('button', { class: 'del', type: 'button', text: '빼기', onclick: () => { D.bgm.src = ''; draw(); touch(); } }) : null)]],
+  widget: ['메뉴·위젯', () => [el('h2', { text: '위쪽 메뉴' }), el('p', { class: 'hint', text: 'WIDGET은 휴대폰에서만 보이고, 누르면 아래 위젯들이 나와요.' }), ...D.menu.map(m => el('div', { class: 'card' + (m.show === false ? ' off' : '') }, input(m, 'label', { home: '홈', profile: '프로필', guestbook: '방명록', favorite: '즐겨찾기', widget: '위젯 (휴대폰)' }[m.id], { maxlength: 12 }), m.id === 'home' ? null : check(m, 'show', '보이기'))),
+    el('h2', { text: '위젯' }), ...D.widgets.map(w => el('div', { class: 'card' + (w.show === false ? ' off' : '') }, el('div', { class: 'two' }, input(w, 'title', '제목', { maxlength: 20 }), input(w, 'tab', '휴대폰 버튼 이름', { maxlength: 6 })), check(w, 'show', '보이기'))),
+    el('h2', { text: '운세 문구' }), el('p', { class: 'hint', text: '혈액형을 누르면 이 중 하나가 무작위로 나와요. 한 줄에 하나씩 적어요.' }), el('textarea', { style: 'height:180px;padding:12px', 'aria-label': '운세 문구', oninput: e => { D.fortunes = e.target.value.split('\n').map(s => s.trim()).filter(Boolean); touch(); } }, D.fortunes.join('\n'))]],
+};
+function draw() {
+  $('#nav').replaceChildren(...Object.entries(TABS).map(([k, [t]]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(k === tab), text: t, onclick: () => { tab = k; draw(); } })));
+  $('#panel').replaceChildren(...TABS[tab][1]().filter(Boolean)); bar();
+}
+/* 미리보기: 저장 전 내용을 iframe 이 읽어 감 */
+function preview() { window.SITE_DRAFT = JSON.parse(str()); window.SITE_DRAFT.links.forEach(l => l.url = url(l.url) || '#'); window.DRAFT_FILES = Object.fromEntries(Object.entries(files).map(([p, f]) => [p, f.url])); const w = $('#frame').contentWindow; if ($('#frame').src) w.location.reload(); else $('#frame').src = '../index.html'; }
+
+/* ---------- 시작 ---------- */
+const box = { get: () => { try { return localStorage.getItem('s2_token') || sessionStorage.getItem('s2_token') || ''; } catch { return ''; } }, set: (t, k) => { try { (k ? localStorage : sessionStorage).setItem('s2_token', t); } catch {} }, clear: () => { try { localStorage.removeItem('s2_token'); sessionStorage.removeItem('s2_token'); } catch {} } };
+async function enter(t, fresh) {
+  const m = $('#loginmsg'); token = t; m.className = 'status'; m.textContent = '확인하는 중이에요...'; $('#go').disabled = true;
+  try { await load(); if (fresh) box.set(t, $('#keep').checked); m.textContent = ''; $('#token').value = ''; $('#login').hidden = true; $('#app').hidden = $('#bar').hidden = false; draw(); preview(); }
+  catch (e) { if (e.status === 401) box.clear(); m.className = 'status error'; m.textContent = e.message; }
+  $('#go').disabled = false;
+}
+$('#repo').textContent = `${G.owner}/${G.repo}`;
+$('#loginform').onsubmit = e => { e.preventDefault(); enter($('#token').value.trim(), true); };
+$('#save').onclick = save;
+$('#undo').onclick = e => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = '정말 되돌리기'; setTimeout(() => { delete e.target.dataset.sure; e.target.textContent = '되돌리기'; }, 3000); return; } D = JSON.parse(saved); draw(); touch(); msg('마지막으로 저장한 내용으로 되돌렸어요.'); };
+$('#peek').onclick = e => { const on = document.body.classList.toggle('peek'); e.target.textContent = on ? '고치기' : '미리보기'; };
+let out = false;
+$('#logout').onclick = () => { if (dirty() && !confirm('저장 안 한 내용이 사라져요. 로그아웃할까요?')) return; box.clear(); out = true; location.reload(); };
+addEventListener('beforeunload', e => { if (!out && dirty()) e.preventDefault(); });
+if (box.get()) enter(box.get());
+})();

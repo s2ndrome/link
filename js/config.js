@@ -1,54 +1,177 @@
-/* ★ 여기만 고치면 홈페이지 내용이 바뀝니다 ★ */
+/* 홈페이지 내용. 관리자 페이지(/admin/)에서 저장하면 이 파일이 새로 써집니다. */
 window.SITE = {
-  siteName: '쭌식이의 링크모아',
-  defaultTheme: 'laceblue',            // 시안을 고른 뒤 이 이름으로 고정
-  pickThemes: ['laceblue'],        // 선택줄에 보일 시안 (themes 의 이름)
-  showThemePicker: false,         // true 로 바꾸면 맨 위에 시안 선택줄이 나옴
-
-  // 내 캐릭터: 그림 파일(투명 PNG)을 넣고 경로를 적으면 모든 화면에 적용
-  // 비워두면 테마마다 준비된 임시 캐릭터가 나옴
-  character: 'assets/character/my.webp',
-  characterFace: 'assets/character/my-face.webp',   // 왼쪽 '오늘의 기분'에 나오는 얼굴 사진
-  characterSide: '',              // 'left' | 'right' | '' (테마 기본값)
-
-  // 배경음악: mp3 경로를 적으면 그 곡을, 비워두면 내장 멜로디를 재생
-  bgm: { src: '', title: '내장 멜로디' },
-
-  // 메인 편지지에 나오는 링크 (7개까지 권장)
-  links: [
-    { name: 'zzunsta', desc: '한 줄 소개', url: 'https://s2ndrome.github.io/zzunsta/' },
-    { name: 'kitt',    desc: '한 줄 소개', url: 'https://s2ndrome.github.io/kitt/' },
-    { name: 'discord', desc: '한 줄 소개', url: 'https://s2ndrome.github.io/discord/' },
-    { name: 'gif',     desc: '한 줄 소개', url: 'https://s2ndrome.github.io/gif/' },
-    { name: 'promm',   desc: '한 줄 소개', url: 'https://s2ndrome.github.io/promm/' },
-    { name: 'font',    desc: '한 줄 소개', url: 'https://s2ndrome.github.io/font/' },
-    { name: 'code',    desc: '한 줄 소개', url: 'https://s2ndrome.github.io/code/' },
+  "siteName": "쭌식이의 링크모아",
+  "skin": "laceblue",
+  "logo": "",
+  "menu": [
+    {
+      "id": "home",
+      "label": "HOME",
+      "show": true
+    },
+    {
+      "id": "profile",
+      "label": "PROFILE",
+      "show": true
+    },
+    {
+      "id": "guestbook",
+      "label": "GUESTBOOK",
+      "show": true
+    },
+    {
+      "id": "favorite",
+      "label": "FAVORITE",
+      "show": true
+    },
+    {
+      "id": "widget",
+      "label": "WIDGET",
+      "show": true
+    }
   ],
-
-  mood: '오늘은 설렘 모드',        // '오늘의 기분' 사진 밑에 나오는 말
-
-  profile: [
-    ['이름', '쭌식이'], ['생일', '[생일]'], ['혈액형', '[혈액형]'],
-    ['좋아하는 것', '[좋아하는 것]'], ['싫어하는 것', '[싫어하는 것]'], ['한마디', '[나를 소개하는 한마디]'],
+  "links": [
+    {
+      "name": "zzunsta",
+      "desc": "한 줄 소개",
+      "url": "https://s2ndrome.github.io/zzunsta/",
+      "show": true,
+      "banner": true
+    },
+    {
+      "name": "kitt",
+      "desc": "한 줄 소개",
+      "url": "https://s2ndrome.github.io/kitt/",
+      "show": true,
+      "banner": true
+    },
+    {
+      "name": "discord",
+      "desc": "한 줄 소개",
+      "url": "https://s2ndrome.github.io/discord/",
+      "show": true,
+      "banner": true
+    },
+    {
+      "name": "gif",
+      "desc": "한 줄 소개",
+      "url": "https://s2ndrome.github.io/gif/",
+      "show": true,
+      "banner": true
+    },
+    {
+      "name": "promm",
+      "desc": "한 줄 소개",
+      "url": "https://s2ndrome.github.io/promm/",
+      "show": true,
+      "banner": false
+    },
+    {
+      "name": "font",
+      "desc": "한 줄 소개",
+      "url": "https://s2ndrome.github.io/font/",
+      "show": true,
+      "banner": false
+    },
+    {
+      "name": "code",
+      "desc": "한 줄 소개",
+      "url": "https://s2ndrome.github.io/code/",
+      "show": true,
+      "banner": false
+    }
   ],
-
-  // 스티커북: 그림을 assets/stickers/ 에 넣고 경로를 적으면 나옴. 예) 'assets/stickers/내스티커.png',
-  stickers: [
+  "character": "assets/character/my.webp",
+  "characterFace": "assets/character/my-face.webp",
+  "characterSide": "right",
+  "mood": "오늘은 설렘 모드",
+  "profile": [
+    {
+      "label": "이름",
+      "value": "쭌식이"
+    },
+    {
+      "label": "생일",
+      "value": "[생일]"
+    },
+    {
+      "label": "혈액형",
+      "value": "[혈액형]"
+    },
+    {
+      "label": "좋아하는 것",
+      "value": "[좋아하는 것]"
+    },
+    {
+      "label": "싫어하는 것",
+      "value": "[싫어하는 것]"
+    },
+    {
+      "label": "한마디",
+      "value": "[나를 소개하는 한마디]"
+    }
   ],
-
-  // 혈액형 운세 (누를 때마다 무작위)
-  fortunes: ['반가운 연락이 와요!', '간식을 나눠 먹으면 행운이 두 배!', '오늘은 일찍 자는 게 최고~', '잃어버린 물건을 찾아요', '하늘색 소품이 행운을 줘요', '웃으면 복이 와요 ^-^'],
-
-  themes: {
-    laceblue:{ label: '아이스 레이스', title: '쿨한 링크 모음집',  side: 'right', kind: 'lace' },
-    lacepink:{ label: '핑크 레이스',   title: '쿨한 링크 모음집',  side: 'right', kind: 'lace' },
-    ice:     { label: '쿨 아이스',   title: '쿨한 링크 모음집',    side: 'right', glitter: 'blue' },
-    jewel:   { label: '보석함',      title: '내가 만든 보석함',    side: 'right', glitter: 'pink' },
-    star:    { label: '별 커튼',     title: '반짝반짝 링크목록',   side: 'right', glitter: 'blue' },
-    lace:    { label: '핑크 레이스', title: '놀러와줘서 고마워',   side: 'right', glitter: 'pink' },
-    candy:   { label: '캔디',        title: '골라먹는 링크캔디',   side: 'left',  glitter: 'pink' },
-    cloud:   { label: '구름 천사',   title: '구름위 링크나라',     side: 'right', glitter: 'blue' },
-    purple:  { label: '보라 버블',   title: '오늘은 어디로 갈까?', side: 'left',  glitter: 'purple' },
-    wedding: { label: '들꽃 신부',   title: '나랑 구경 갈래',      side: 'left',  glitter: 'pink' },
+  "bgm": {
+    "src": "",
+    "title": "내장 멜로디"
   },
+  "fortunes": [
+    "반가운 연락이 와요!",
+    "간식을 나눠 먹으면 행운이 두 배!",
+    "오늘은 일찍 자는 게 최고~",
+    "잃어버린 물건을 찾아요",
+    "하늘색 소품이 행운을 줘요",
+    "웃으면 복이 와요 ^-^"
+  ],
+  "stickers": [],
+  "widgets": [
+    {
+      "id": "mood",
+      "title": "오늘의 기분",
+      "tab": "기분",
+      "show": true
+    },
+    {
+      "id": "bgm",
+      "title": "BGM",
+      "tab": "BGM",
+      "show": true
+    },
+    {
+      "id": "cal",
+      "title": "달력",
+      "tab": "달력",
+      "show": true
+    },
+    {
+      "id": "ban",
+      "title": "놀러가기",
+      "tab": "놀러가기",
+      "show": true
+    },
+    {
+      "id": "word",
+      "title": "한마디",
+      "tab": "한마디",
+      "show": true
+    },
+    {
+      "id": "luck",
+      "title": "혈액형별 오늘 운세",
+      "tab": "운세",
+      "show": true
+    },
+    {
+      "id": "stk",
+      "title": "스티커북",
+      "tab": "스티커",
+      "show": true
+    }
+  ],
+  "footer": "놀러와 주셔서 고마워요! 또 오세요~",
+  "copyright": "COPYRIGHT(C) 2026 쭌식이의 링크모아 ALL RIGHTS RESERVED.",
+  "github": {
+    "owner": "s2ndrome",
+    "repo": "link"
+  }
 };
