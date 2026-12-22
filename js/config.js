@@ -45,7 +45,7 @@ window.SITE = {
       "desc": "쭌친들이 모이는 곳. 쭌친의 숲...",
       "url": "",
       "show": true,
-      "banner": true,
+      "banner": false,
       "lock": {
         "s": "lHwHQyFjF7TmDH1Bi5pxbA==",
         "i": "3JEWXeEWgRPJImpj",
@@ -58,7 +58,7 @@ window.SITE = {
       "desc": "사진을 영상으로! 영상을 움짤로!",
       "url": "https://zzun.world/gif/",
       "show": true,
-      "banner": true
+      "banner": false
     },
     {
       "name": "4layout",
@@ -191,7 +191,13 @@ window.SITE = {
     "repo": "link",
     "branch": "main"
   },
-  "banners": [],
+  "banners": [
+    {
+      "name": "scene number 999",
+      "url": "https://xn--hy1bp1el5l.com",
+      "img": "assets/upload/banner-mxy9ms5sm.png"
+    }
+  ],
   "bannerCols": "1",
   "myBanner": "",
   "faceCrop": {
