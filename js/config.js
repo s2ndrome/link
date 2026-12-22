@@ -55,9 +55,23 @@ window.SITE = {
     {
       "name": "gif",
       "desc": "한 줄 소개",
-      "url": "https://s2ndrome.github.io/gif/",
+      "url": "https://zzun.world/gif/",
       "show": true,
       "banner": true
+    },
+    {
+      "name": "4layout",
+      "desc": "한 줄 소개",
+      "url": "https://zzun.world/4layout/",
+      "show": true,
+      "banner": false
+    },
+    {
+      "name": "widget",
+      "desc": "한 줄 소개",
+      "url": "https://zzun.world/widget/",
+      "show": true,
+      "banner": false
     },
     {
       "name": "promm",
