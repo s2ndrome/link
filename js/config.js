@@ -129,7 +129,9 @@ window.SITE = {
     "tune": "candy",
     "auto": true,
     "src": "",
-    "title": "안녕 이거 내 쭌모쮜야 "
+    "title": "안녕 이거 내 쭌모쮜야 - Polyrhythm",
+    "from": "yt",
+    "yt": "https://youtu.be/XDtq9Q5W_zA?si=7rIXKJr3hBaI-cQ3"
   },
   "fortunes": [
     "신드롬에게 연락이 와요!",
