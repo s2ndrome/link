@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>☆ 쭌식이의 링크모아 ☆</title>
-<meta name="claude:search" content="쭌식이의 링크모아. 2000년대 한국 개인 홈페이지 감성의 링크 허브로, 도트 캐릭터와 이미지 편지지 위에 페이지 링크를 모아 둔다. 시안 8종을 바꿔 볼 수 있고 다이어리, 갤러리, 방명록, BGM이 있다. Y2K retro pixel homepage, link in bio.">
+<meta name="claude:search" content="쭌식이의 링크모아. 2000년대 한국 개인 홈페이지 감성의 링크 허브로, 도트 캐릭터와 이미지 편지지 위에 페이지 링크를 모아 둔다. 하얀 레이스 선반 시안을 바꿔 볼 수 있고 다이어리, 갤러리, 방명록, BGM이 있다. Y2K retro pixel homepage, link in bio.">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -18,18 +18,19 @@
   </header>
   <nav class="menu" id="menu" aria-label="메뉴"></nav>
   <div class="cols">
+    <nav class="wtabs" id="wtabs" aria-label="위젯 고르기"></nav>
     <aside class="side">
-      <section class="box"><h2>오늘의 기분</h2><div class="in mini"><img class="pic" data-doll alt="캐릭터"><p id="moodline"></p></div></section>
-      <section class="box"><h2>BGM</h2><div class="in"><p class="lcd"><span id="bgmtitle"></span></p><button class="btn" id="bgm" aria-pressed="false">♪ BGM OFF</button></div></section>
-      <section class="box"><h2>달력</h2><div class="in cal" id="cal"></div></section>
-      <section class="box"><h2>놀러가기</h2><div class="in ban" id="ban"></div></section>
+      <section class="box" id="w-mood"><h2>오늘의 기분</h2><div class="in mini"><img class="pic" data-doll alt="캐릭터"><p id="moodline"></p></div></section>
+      <section class="box" id="w-bgm"><h2>BGM</h2><div class="in"><p class="lcd"><span id="bgmtitle"></span></p><button class="btn" id="bgm" aria-pressed="false">♪ BGM OFF</button></div></section>
+      <section class="box" id="w-cal"><h2>달력</h2><div class="in cal" id="cal"></div></section>
+      <section class="box" id="w-ban"><h2>놀러가기</h2><div class="in ban" id="ban"></div></section>
     </aside>
     <main id="main" tabindex="-1"></main>
     <aside class="side">
-      <section class="box"><h2>새 글</h2><div class="in"><ul class="recent" id="recent"></ul></div></section>
-      <section class="box"><h2>한마디</h2><div class="in"><ul class="recent" id="recentg"></ul></div></section>
-      <section class="box"><h2>혈액형별 오늘 운세</h2><div class="in"><div class="blood" id="blood"></div><p class="fort" id="fort" aria-live="polite">혈액형을 눌러보세요!</p></div></section>
-      <section class="box"><h2>스티커북</h2><div class="in stk"><img src="assets/stickers/ribbon.png" alt=""><img src="assets/stickers/rose.png" alt=""><img src="assets/stickers/gem.png" alt=""><img src="assets/stickers/wings.png" alt=""><img src="assets/stickers/bell.png" alt=""><img src="assets/stickers/heart.png" alt=""><img src="assets/stickers/tulip.png" alt=""><img src="assets/stickers/cloud.png" alt=""></div></section>
+      <section class="box" id="w-new"><h2>새 글</h2><div class="in"><ul class="recent" id="recent"></ul></div></section>
+      <section class="box" id="w-word"><h2>한마디</h2><div class="in"><ul class="recent" id="recentg"></ul></div></section>
+      <section class="box" id="w-luck"><h2>혈액형별 오늘 운세</h2><div class="in"><div class="blood" id="blood"></div><p class="fort" id="fort" aria-live="polite">혈액형을 눌러보세요!</p></div></section>
+      <section class="box" id="w-stk"><h2>스티커북</h2><div class="in stk"><img src="assets/stickers/ribbon.png" alt=""><img src="assets/stickers/rose.png" alt=""><img src="assets/stickers/gem.png" alt=""><img src="assets/stickers/wings.png" alt=""><img src="assets/stickers/bell.png" alt=""><img src="assets/stickers/heart.png" alt=""><img src="assets/stickers/tulip.png" alt=""><img src="assets/stickers/cloud.png" alt=""></div></section>
     </aside>
   </div>
   <footer class="foot">

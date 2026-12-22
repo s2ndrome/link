@@ -1,12 +1,14 @@
 /* ★ 여기만 고치면 홈페이지 내용이 바뀝니다 ★ */
 window.SITE = {
   siteName: '쭌식이의 링크모아',
-  defaultTheme: 'ice',            // 시안을 고른 뒤 이 이름으로 고정
+  defaultTheme: 'laceblue',            // 시안을 고른 뒤 이 이름으로 고정
+  pickThemes: ['laceblue', 'lacepink', 'ice'], // 선택줄에 보일 시안 (themes 의 이름)
   showThemePicker: true,          // 완성본에서는 false 로 바꾸면 시안 선택줄이 사라짐
 
   // 내 캐릭터: 그림 파일(투명 PNG)을 넣고 경로를 적으면 모든 화면에 적용
   // 비워두면 테마마다 준비된 임시 캐릭터가 나옴
-  character: '',                  // 예: 'assets/character/my.png'
+  character: 'assets/character/my.webp',
+  characterFace: 'assets/character/my-face.webp',   // 왼쪽 '오늘의 기분'에 나오는 얼굴 사진
   characterSide: '',              // 'left' | 'right' | '' (테마 기본값)
 
   // 배경음악: mp3 경로를 적으면 그 곡을, 비워두면 내장 멜로디를 재생
@@ -38,6 +40,7 @@ window.SITE = {
 
   // 갤러리: src 만 바꾸면 내 사진으로 교체
   gallery: [
+    { src: 'assets/character/my.webp', title: '내 캐릭터' },
     { src: 'assets/character/ice.png', title: '쿨한 하루' },
     { src: 'assets/character/jewel.png', title: '보석함 소녀' },
     { src: 'assets/character/star.png', title: '별 공주님' },
@@ -49,6 +52,8 @@ window.SITE = {
   ],
 
   themes: {
+    laceblue:{ label: '아이스 레이스', title: '쿨한 링크 모음집',  side: 'right', kind: 'lace' },
+    lacepink:{ label: '핑크 레이스',   title: '쿨한 링크 모음집',  side: 'right', kind: 'lace' },
     ice:     { label: '쿨 아이스',   title: '쿨한 링크 모음집',    side: 'right', glitter: 'blue' },
     jewel:   { label: '보석함',      title: '내가 만든 보석함',    side: 'right', glitter: 'pink' },
     star:    { label: '별 커튼',     title: '반짝반짝 링크목록',   side: 'right', glitter: 'blue' },

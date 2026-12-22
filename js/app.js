@@ -14,16 +14,16 @@ const el = (t, p = {}, ...c) => {
 const img = (src, w, alt = '') => el('img', { src: A(src), alt, ...(w ? { style: `--w:${w}` } : {}) });
 const pad = n => String(n).padStart(2, '0'), day = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const PAGES = [['home', 'HOME', 'home'], ['profile', 'PROFILE', 'profile'], ['diary', 'DIARY', 'diary'], ['gallery', 'GALLERY', 'gallery'], ['guestbook', 'GUESTBOOK', 'guest'], ['favorite', 'FAVORITE', 'favorite'], ['archive', 'ARCHIVE', 'archive']];
-const names = Object.keys(S.themes);
-const asked = names[new URLSearchParams(location.search).get('theme') - 1];
+const names = S.pickThemes || Object.keys(S.themes);
+const q = new URLSearchParams(location.search).get('theme'), asked = S.themes[q] ? q : names[q - 1];
 let theme = asked || (S.showThemePicker && names.find(n => n === store.get('theme'))) || S.defaultTheme;
 const doll = () => A(S.character || `assets/character/${theme}.png`);
 const diary = () => [...store.get('diary', []), ...S.diary].sort((a, b) => b.date.localeCompare(a.date));
 const guests = () => store.get('guest', []);
 
 /* ---------- 편지지 목록 ---------- */
-const TITLE_W = { ice: 430, jewel: 428, star: 524, lace: 400, candy: 480, cloud: 420, purple: 562, wedding: 406 };
-const mark = i => ({
+const TITLE_W = { candy: 480, cloud: 420, ice: 466, jewel: 428, lace: 394, laceblue: 466, lacepink: 466, purple: 562, star: 524, wedding: 406 };
+const mark = i => S.themes[theme].kind === 'lace' ? img(`assets/themes/${theme}/tr${i % 7 + 1}.png`) : ({
   ice: () => el('b', { class: 'num', text: i + 1 + '.' }), purple: () => el('b', { class: 'num', text: i + 1 + '위' }), jewel: () => '',
   star: () => img('assets/icons/li-star.png', 40), lace: () => img('assets/icons/li-tulip.png', 38), candy: () => img(`assets/icons/li-candy${'abcdefg'[i % 7]}.png`, 68),
   cloud: () => img(i % 2 ? 'assets/icons/li-pillow.png' : 'assets/icons/li-heart.png', 36), wedding: () => img('assets/icons/li-daisy.png', 36),
@@ -64,12 +64,12 @@ const VIEW = {
 const page = () => { const [p, id] = location.hash.slice(1).split('-'); return [VIEW[p] ? p : 'home', id]; };
 function draw() {
   const [p, id] = page(), t = S.themes[theme];
-  root.dataset.skin = theme; root.dataset.side = S.characterSide || t.side;
+  root.dataset.skin = theme; root.dataset.kind = t.kind || ''; root.dataset.side = S.characterSide || t.side;
   $('#main').replaceChildren(VIEW[p]());
   const f = $('.write'), key = 'draft-' + p;                       // 쓰다 만 글 되살리기
   if (f) { for (const [k, v] of Object.entries(store.get(key, {}))) if (f.elements[k]) f.elements[k].value = v; f.oninput = () => store.set(key, Object.fromEntries(new FormData(f))); }
   $('#logo').src = A(`assets/themes/${theme}/logo.png`);
-  document.querySelectorAll('[data-doll]').forEach(i => i.src = doll());
+  document.querySelectorAll('[data-doll]').forEach(i => i.src = S.characterFace ? A(S.characterFace) : doll());
   document.querySelectorAll('#menu a').forEach(a => a.hash === '#' + p ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.querySelectorAll('#picker button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === theme));
   const d = diary(); $('#moodline').textContent = d[0] ? `오늘은 ${d[0].mood} 모드` : '';
@@ -90,6 +90,12 @@ else $('#picker').remove();
 
 $('#ban').append(...S.links.slice(0, 4).map(l => el('a', { href: l.url, target: '_blank', rel: 'noopener' }, el('b', { text: l.name }))));
 $('#blood').append(...['A', 'B', 'O', 'AB'].map(b => el('button', { class: 'btn', type: 'button', text: b + '형', onclick: () => { $('#fort').textContent = `${b}형: ` + S.fortunes[Math.floor(Math.random() * S.fortunes.length)]; } })));
+
+/* ---------- 모바일: 위젯을 버튼으로 하나씩 보기 ---------- */
+{ const W = [['mood', '기분'], ['bgm', 'BGM'], ['cal', '달력'], ['ban', '놀러가기'], ['new', '새 글'], ['word', '한마디'], ['luck', '운세'], ['stk', '스티커']];
+  const show = k => { for (const [w] of W) { $('#w-' + w).classList.toggle('on', w === k); $('#t-' + w).setAttribute('aria-pressed', w === k); } store.set('widget', k); };
+  $('#wtabs').append(...W.map(([k, t]) => el('button', { class: 'btn', type: 'button', id: 't-' + k, text: t, onclick: () => show(k) })));
+  const k = store.get('widget'); show(W.some(w => w[0] === k) ? k : 'mood'); }
 
 /* ---------- 방문자 카운터 (이 브라우저 기준. 실제 집계는 서버 연결 필요) ---------- */
 { const v = store.get('visit', { day: '', today: 0, total: 0 });

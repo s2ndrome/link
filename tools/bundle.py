@@ -1,10 +1,13 @@
 """사이트 전체를 preview.html 한 파일로 묶기:  python3 tools/bundle.py"""
 import base64, json, re, pathlib
 R = pathlib.Path(__file__).resolve().parent.parent
-MT = {'.png': 'image/png', '.gif': 'image/gif', '.woff2': 'font/woff2'}
+MT = {'.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.woff2': 'font/woff2'}
 uri = lambda p: f"data:{MT[p.suffix]};base64," + base64.b64encode(p.read_bytes()).decode()
 css = re.sub(r'url\(\.\./([^)]+)\)', lambda m: f'url({uri(R / m[1])})', (R / 'css/style.css').read_text())
-used = {str(p.relative_to(R)): uri(p) for p in (R / 'assets').rglob('*.png') if p.name not in ('tile.png', 'header.png', 'frame.png', 'btn.png', 'btn-on.png', 'letter.png', 'cursor.png')}
+skins = re.findall(r"'(\w+)'", re.search(r'pickThemes: \[(.*?)\]', (R / 'js/config.js').read_text())[1])   # 선택줄에 있는 시안만 담기
+css = '\n'.join(l for l in css.split('\n') if not (m := re.match(r'\[data-skin=(\w+)\]\{--tile', l)) or m[1] in skins)
+ok = lambda p: p.parent.name in skins if 'themes' in p.parts else True
+used = {str(p.relative_to(R)): uri(p) for e in ('png', 'webp') for p in (R / 'assets').rglob('*.' + e) if ok(p) and p.stem not in ('tile', 'header', 'frame', 'photo', 'btn', 'btn-on', 'letter', 'cursor', 'ledge', 'lace', 'ging', 'doily', 'bow')}
 used |= {f'assets/gif/{n}.gif': uri(R / f'assets/gif/{n}.gif') for n in ('new',)}
 h = (R / 'index.html').read_text()
 h = re.sub(r'src="(assets/[^"]+)"', lambda m: f'src="{uri(R / m[1])}"', h)
