@@ -35,7 +35,7 @@ window.SITE = {
     },
     {
       "id": "widget",
-      "label": "WIDGET",
+      "label": "^ㅇ^",
       "show": true
     }
   ],
