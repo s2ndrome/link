@@ -33,28 +33,14 @@ window.SITE = {
   "links": [
     {
       "name": "zzunsta",
-      "desc": "한 줄 소개",
+      "desc": "쭌친들이 모이는 곳. 쭌친의 숲...",
       "url": "https://zzun.world/insta/",
       "show": true,
       "banner": true
     },
     {
-      "name": "kitt",
-      "desc": "한 줄 소개",
-      "url": "https://s2ndrome.github.io/kitt/",
-      "show": true,
-      "banner": true
-    },
-    {
-      "name": "discord",
-      "desc": "한 줄 소개",
-      "url": "https://s2ndrome.github.io/discord/",
-      "show": true,
-      "banner": true
-    },
-    {
-      "name": "gif",
-      "desc": "한 줄 소개",
+      "name": "mp4, gif 메이커",
+      "desc": "사진을 영상으로! 영상을 움짤로!",
       "url": "https://zzun.world/gif/",
       "show": true,
       "banner": true
@@ -74,23 +60,9 @@ window.SITE = {
       "banner": false
     },
     {
-      "name": "promm",
-      "desc": "한 줄 소개",
-      "url": "https://s2ndrome.github.io/promm/",
-      "show": true,
-      "banner": false
-    },
-    {
-      "name": "font",
-      "desc": "한 줄 소개",
-      "url": "https://s2ndrome.github.io/font/",
-      "show": true,
-      "banner": false
-    },
-    {
-      "name": "code",
-      "desc": "한 줄 소개",
-      "url": "https://s2ndrome.github.io/code/",
+      "name": "SEOL KIT",
+      "desc": "개인 홈페이지 키트",
+      "url": "https://codenamesyndrome.notion.site/seol-kit",
       "show": true,
       "banner": false
     }
