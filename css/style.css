@@ -53,7 +53,7 @@ main:focus{outline:0}
 #bgm{width:100%}
 .cal table{width:100%;border-collapse:collapse;text-align:center;font-family:Dot9;font-size:10px;line-height:18px}.cal caption{font:700 12px Dot;padding-bottom:4px}.cal td.now{background:var(--gl);font-weight:700;outline:1px solid var(--ln)}.cal td:first-child,.cal th:first-child{color:#c4257a}
 .recent li{border-bottom:1px dotted var(--ln);padding:2px 0}.recent a{color:var(--ink);text-decoration:none;display:block}.recent a:hover{color:var(--hot);text-decoration:underline wavy}
-.stk{display:grid;grid-template-columns:repeat(2,1fr);justify-items:center;gap:4px;background:radial-gradient(var(--mid) 1px,transparent 1.5px) 0 0/10px 10px}.stk img{width:64px}.stk img:hover{animation:wig .3s steps(2) infinite}@keyframes wig{50%{transform:rotate(8deg)}}
+.stk{display:grid;grid-template-columns:repeat(2,1fr);justify-items:center;gap:4px;background:radial-gradient(var(--mid) 1px,transparent 1.5px) 0 0/10px 10px}.stk img{width:64px;height:60px;object-fit:contain}.stk img:hover{animation:wig .3s steps(2) infinite}@keyframes wig{50%{transform:rotate(8deg)}}
 .foot{text-align:center;padding:14px 8px 18px;background:var(--gl);border-top:3px double #fff}.foot p{background:#fff;width:fit-content;margin:4px auto;padding:1px 10px}.foot .copy{font:10px/16px Dot9}
 
 .ban{display:grid;gap:6px}.ban a{display:block;border:2px outset #fff;background:var(--gl);text-align:center;padding:9px 2px;text-decoration:none;line-height:18px}.ban a b{background:#fff;padding:1px 8px;color:var(--hot)}.ban a:hover{border-style:inset}
@@ -158,6 +158,19 @@ dialog::backdrop{background:var(--tile);opacity:.85}#zoomimg{display:block;margi
 [data-side=left][data-kind=lace] .doll{right:auto!important;left:22px!important}[data-side=left][data-kind=lace] .list a{margin-left:auto}
 [data-kind=lace] .paper::after{content:"";display:block;height:84px;margin:0 -6px;background:var(--lace) 0 58px/48px 26px repeat-x,var(--gi) 0 28px/16px 30px repeat-x}
 
+[data-kind=lace] .site{overflow:visible}
+.wing,.hr{display:none;position:absolute;pointer-events:none}
+[data-kind=lace] .wing,[data-kind=lace] .hr{display:block}
+.wing{width:84px;height:104px;top:58px;background:url(../assets/stickers/my-wings.png) 0 0/174px 104px}.wing.r{background-position:100% 0}
+.wing.l{left:calc(50% - 382px)}.wing.r{right:calc(50% - 382px)}
+.hr{width:128px;top:52px}.hr.l{left:16px}.hr.r{right:16px;scale:-1 1}
+[data-kind=lace] .list li{position:relative}.pet{position:absolute;pointer-events:none;bottom:38px;right:64px}
+[data-kind=lace] .list li:nth-child(1) .pet{right:150px}
+.rbn{position:absolute;pointer-events:none;width:92px;left:50%;margin-left:-46px;top:186px}
+.clv{position:absolute;pointer-events:none;width:57px;top:64px}.c1{left:22px;rotate:-14deg}.c2{right:22px;rotate:14deg;scale:-1 1}
+[data-skin=lacepink] .tint{filter:hue-rotate(135deg) saturate(.85)}
+@keyframes flapl{50%{transform:rotate(6deg)}}@keyframes flapr{50%{transform:rotate(-6deg)}}.wing.l{transform-origin:100% 80%;animation:flapl .9s steps(2) infinite}.wing.r{transform-origin:0 80%;animation:flapr .9s steps(2) infinite}
+
 /* 위젯 넘김 버튼: 좁은 화면에서만 */
 .wtabs{display:none}
 
@@ -187,6 +200,9 @@ dialog::backdrop{background:var(--tile);opacity:.85}#zoomimg{display:block;margi
  [data-kind=lace] .list .n img{width:46px!important}[data-kind=lace] .list .t{font-size:16px!important;line-height:22px}[data-kind=lace] .list .d{padding-bottom:5px}
  [data-kind=lace] .doll{width:52%;height:86cqw;right:4px!important;bottom:104px}[data-side=left][data-kind=lace] .doll{left:4px!important}
  [data-kind=lace] .doll::before{inset:18px 6px 14px;border-width:24px;border-image-width:24px}[data-kind=lace] .doll img{height:auto;width:100%}
+ .wing{zoom:.5;top:104px}.wing.l{left:-4px}.wing.r{right:-4px}.hr{width:62px;top:108px}.hr.l{left:14px}.hr.r{right:14px}
+ .rbn{width:58px;margin-left:-29px;top:138px}.clv{width:30px;top:48px}.c1{left:10px}.c2{right:10px}
+ [data-kind=lace] .list li .pet{right:26px!important;bottom:37px;max-height:92px;scale:.86;transform-origin:100% 100%}
  .ttl{font-size:20px}.pf{grid-template-columns:1fr}.pf>img{width:200px;margin:auto}.gal{grid-template-columns:1fr 1fr;gap:8px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.gif,.pop{display:none}[data-skin]{--gl:linear-gradient(var(--mid),var(--mid))}}
