@@ -7,7 +7,7 @@ css = re.sub(r'url\(\.\./([^)]+)\)', lambda m: f'url({uri(R / m[1])})', (R / 'cs
 skins = re.findall(r"'(\w+)'", re.search(r'pickThemes: \[(.*?)\]', (R / 'js/config.js').read_text())[1])   # 선택줄에 있는 시안만 담기
 css = '\n'.join(l for l in css.split('\n') if not (m := re.match(r'\[data-skin=(\w+)\]\{--tile', l)) or m[1] in skins)
 ok = lambda p: p.parent.name in skins if 'themes' in p.parts else True
-used = {str(p.relative_to(R)): uri(p) for e in ('png', 'webp') for p in (R / 'assets').rglob('*.' + e) if ok(p) and p.stem not in ('tile', 'header', 'frame', 'photo', 'btn', 'btn-on', 'letter', 'cursor', 'ledge', 'lace', 'ging', 'doily', 'bow')}
+used = {str(p.relative_to(R)): uri(p) for e in ('png', 'webp') for p in (R / 'assets').rglob('*.' + e) if ok(p) and p.stem not in ('tile', 'header', 'frame', 'photo', 'btn', 'btn-on', 'letter', 'plate', 'cursor', 'ledge', 'lace', 'ging', 'doily', 'bow')}
 used |= {f'assets/gif/{n}.gif': uri(R / f'assets/gif/{n}.gif') for n in ('new', 'my-ribbon', 'my-cat')}
 h = (R / 'index.html').read_text()
 h = re.sub(r'src="(assets/[^"]+)"', lambda m: f'src="{uri(R / m[1])}"', h)
