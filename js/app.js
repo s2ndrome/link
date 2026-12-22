@@ -92,6 +92,34 @@ const VIEW = {
   favorite: () => card('favorite', '즐겨찾기', el('div', { class: 'fav' }, ...LINKS.map((l, i) => el('a', to(l), img(`assets/icons/li-candy${'abcdefg'[i % 7]}.png`), el('span', {}, el('b', {}, l.name, key(l)), el('span', { text: l.desc })))))),
 };
 
+/* ---------- 링크 글씨는 항상 한 줄: 캐릭터 그림이 실제로 있는 곳만 비켜가고, 모자라면 글씨를 줄임 ---------- */
+const shape = {};                                                      // 캐릭터 그림에서 줄마다 왼쪽·오른쪽 끝 위치
+function outline(i) {
+  if (shape[i.src] !== undefined) return shape[i.src];
+  try {
+    const h = 200, w = Math.max(1, Math.round(h * i.naturalWidth / i.naturalHeight)), c = el('canvas', { width: w, height: h }), g = c.getContext('2d'); g.drawImage(i, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data, rows = [];
+    for (let y = 0; y < h; y++) { let l = w, r = -1; for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 40) { if (x < l) l = x; r = x; } rows.push([l / w, (r + 1) / w]); }
+    return shape[i.src] = rows;
+  } catch { return shape[i.src] = null; }
+}
+function fit() {
+  const list = $('.list'), i = $('.doll img'); if (!list) return;
+  const left = root.dataset.side === 'left', rows = i?.naturalWidth ? outline(i) : null; let box;
+  if (rows) { const b = i.getBoundingClientRect(), k = Math.min(b.width / i.naturalWidth, b.height / i.naturalHeight), w = i.naturalWidth * k, h = i.naturalHeight * k; box = { x: b.left + (b.width - w) / 2, y: b.bottom - h, w, h }; }
+  list.classList.toggle('free', !!rows);
+  for (const a of list.querySelectorAll('a')) {
+    a.style.padding = ''; const T = [...a.querySelectorAll('.t,.d')]; T.forEach(t => { t.style.fontSize = ''; t.classList.remove('cut'); });
+    if (box) {
+      const r = a.getBoundingClientRect(), hit = rows.filter((v, n) => { const y = box.y + (n + .5) / rows.length * box.h; return v[1] > 0 && y > r.top + r.height * .1 && y < r.bottom - r.height * .1; });
+      if (hit.length) { if (left) a.style.paddingLeft = Math.max(parseFloat(getComputedStyle(a).paddingLeft), box.x + box.w * Math.max(...hit.map(v => v[1])) + 8 - r.left) + 'px'; else a.style.paddingRight = Math.max(parseFloat(getComputedStyle(a).paddingRight), r.right - box.x - box.w * Math.min(...hit.map(v => v[0])) + 8) + 'px'; }
+    }
+    T.forEach(t => { const f = parseFloat(getComputedStyle(t).fontSize), min = Math.min(f, 11); if (t.scrollWidth > t.clientWidth) { t.style.fontSize = Math.max(min, Math.floor(f * t.clientWidth / t.scrollWidth * 10) / 10) + 'px'; t.classList.toggle('cut', t.scrollWidth > t.clientWidth); } });
+  }
+}
+let ft; const refit = () => { cancelAnimationFrame(ft); ft = requestAnimationFrame(fit); };
+addEventListener('resize', refit); addEventListener('load', refit, true); document.fonts?.ready.then(refit);
+
 /* ---------- 그리기 ---------- */
 const known = p => MENU.some(m => m.id === p) ? p : 'home';
 const path = p => ROOT && p !== 'home' && p !== 'widget' ? ROOT + p + '/' : ROOT;
@@ -114,6 +142,7 @@ function draw() {
   document.querySelectorAll('#menu a').forEach(a => a.dataset.p === p ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('#moodline').textContent = S.mood;
   if (p === 'guestbook') entries();
+  fit();
 }
 addEventListener('popstate', () => { if (ROOT) { now = fromURL(); draw(); } });
 $('.logo').onclick = go('home');
