@@ -2,6 +2,10 @@
 // 관리자 페이지의 미리보기 안에서는 저장 전 내용을 보여줌
 try { if (parent !== window && parent.SITE_DRAFT) { window.SITE = parent.SITE_DRAFT; window.ASSETS = { ...window.ASSETS, ...parent.DRAFT_FILES }; } } catch {}
 const S = window.SITE, $ = s => document.querySelector(s), root = document.documentElement;
+/* 주소: /guestbook/ 처럼 폴더 이름으로. 새로고침하면 그 폴더의 index.html 이 여기로 돌려보냄.
+   한 파일짜리 프리뷰나 파일로 바로 연 경우엔 주소를 바꾸지 않고 화면만 바꿈 */
+const SRC = document.currentScript.src, ROOT = SRC && /^http/.test(location.protocol) ? new URL('..', SRC).href : '';
+if (ROOT) { const b = document.createElement('base'); b.href = ROOT; document.head.prepend(b); }
 const A = p => (window.ASSETS && window.ASSETS[p]) || p;           // 한 파일짜리 프리뷰에서는 내장 이미지 사용
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const store = {
@@ -47,7 +51,7 @@ const post = p => {
 };
 const entries = () => { const box = $('#gb'); if (!box) return; const note = { wait: '방명록을 불러오는 중이에요...', err: GB.msg }[GB.state] || (GB.list.length ? '' : '아직 글이 없어요. 첫 번째로 흔적을 남겨주세요!');
   box.replaceChildren(...(note ? [el('p', { class: 'note', text: note })] : GB.list.map(post))); const id = page()[1]; if (id) document.getElementById('p-' + id)?.scrollIntoView({ block: 'center' }); };
-const words = () => $('#recentg').replaceChildren(...(GB.list.length ? GB.list.slice(0, 4).map(x => el('li', {}, el('a', { href: '#guestbook-' + x.id, text: `${x.name}: ${x.text == null ? '비밀글' : x.text.slice(0, 18)}` }))) : [el('li', {}, el('a', { href: '#guestbook', text: '방명록 남기러 가기' }))]));
+const words = () => $('#recentg').replaceChildren(...(GB.list.length ? GB.list.slice(0, 4).map(x => el('li', {}, el('a', { href: path('guestbook'), onclick: go('guestbook', x.id), text: `${x.name}: ${x.text == null ? '비밀글' : x.text.slice(0, 18)}` }))) : [el('li', {}, el('a', { href: path('guestbook'), onclick: go('guestbook'), text: '방명록 남기러 가기' }))]));
 
 const VIEW = {
   home: () => {                                                       // 캐릭터와 겹치는 아래 4줄은 글을 짧게 감싼다
@@ -68,7 +72,17 @@ const VIEW = {
 };
 
 /* ---------- 그리기 ---------- */
-const page = () => { const [p, id] = location.hash.slice(1).split('-'); return [MENU.some(m => m.id === p) ? p : 'home', id]; };
+const known = p => MENU.some(m => m.id === p) ? p : 'home';
+const path = p => ROOT && p !== 'home' ? ROOT + p + '/' : ROOT;
+const fromURL = () => { const q = new URLSearchParams(location.search).get('p'), h = location.hash.slice(1).split('-')[0]; return [known(q || h || (ROOT && location.href.startsWith(ROOT) ? location.href.slice(ROOT.length).split(/[/?#]/)[0] : ''))]; };   // 예전 # 주소도 알아들음
+let now = fromURL();
+const page = () => now;
+const go = (p, id) => e => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault();
+  p = known(p); if (ROOT && p !== now[0]) history.pushState(null, '', path(p));
+  now = [p, id]; draw(); if (!id) { $('#main').focus({ preventScroll: true }); if (innerWidth < 1000 || scrollY > 300) $('#menu').scrollIntoView(); }
+};
+if (ROOT && (location.hash || location.search)) history.replaceState(null, '', path(now[0]));
 function draw() {
   const [p] = page();
   root.dataset.skin = theme; root.dataset.kind = THEMES[theme].kind; root.dataset.side = S.characterSide || 'right'; root.dataset.page = p;
@@ -76,17 +90,18 @@ function draw() {
   const f = $('.write'), key = 'draft-' + p;                       // 쓰다 만 글 되살리기
   if (f) { for (const k of ['name', 'body']) f.elements[k].value = store.get(key, {})[k] || ''; f.oninput = () => store.set(key, { name: f.elements.name.value, body: f.elements.body.value }); }   // 비밀번호는 저장하지 않음
   document.querySelectorAll('[data-doll]').forEach(i => i.src = S.characterFace ? A(S.characterFace) : doll());
-  document.querySelectorAll('#menu a').forEach(a => a.hash === '#' + p ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('#menu a').forEach(a => a.dataset.p === p ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('#moodline').textContent = S.mood;
   if (p === 'guestbook') entries();
 }
-addEventListener('hashchange', () => { draw(); if (!page()[1]) { $('#main').focus({ preventScroll: true }); if (innerWidth < 1000 || scrollY > 300) $('#menu').scrollIntoView(); } });
+addEventListener('popstate', () => { if (ROOT) { now = fromURL(); draw(); } });
+$('.logo').onclick = go('home');
 
 document.title = `☆ ${S.siteName} ☆`; $('#foot').textContent = S.footer; $('#copy').textContent = S.copyright;
 { const pic = S.logo || (S.siteName === '쭌식이의 링크모아' ? `assets/themes/${theme}/logo.png` : '');   // 이름을 바꾸면 로고 그림 대신 글자로
   $('.logo').append(pic ? el('img', { src: A(pic), alt: S.siteName }) : el('b', { text: S.siteName, style: `--c:${[...S.siteName].length}` })); }
 try { if (localStorage.getItem('s2_token')) $('.foot').append(el('p', {}, el('a', { href: 'admin/', text: '관리자 페이지' }))); } catch {}
-$('#menu').append(...MENU.map(m => el('a', { href: '#' + m.id }, img(`assets/icons/${ICON[m.id]}.png`), m.label)));
+$('#menu').append(...MENU.map(m => el('a', { href: path(m.id), 'data-p': m.id, onclick: go(m.id) }, img(`assets/icons/${ICON[m.id]}.png`), m.label)));
 
 { const n = new Date(), y = n.getFullYear(), m = n.getMonth(), f = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate();
   const tb = el('table', {}, el('caption', { text: `${y}.${pad(m + 1)}` }), el('tr', {}, ...'일월화수목금토'.split('').map(d => el('th', { text: d }))));
