@@ -27,6 +27,27 @@ const doll = () => A(S.character || 'assets/character/my.webp');
 const card = (icon, title, ...c) => el('section', { class: 'card' }, el('div', { class: 'pad' }, el('h1', { class: 'ttl' }, img(`assets/icons/${icon}.png`), title, img(`assets/icons/${icon}.png`)), ...c));
 const field = (label, input) => el('label', {}, label, input);
 
+/* ---------- 비밀번호 링크 ----------
+   이 파일들은 모두 공개라서 비밀번호도 주소도 적어두지 않음. 주소는 비밀번호로 암호화된 l.lock 만 있음 */
+const key = l => l.lock ? el('i', { class: 'lk', role: 'img', 'aria-label': '비밀번호 필요' }) : null;
+const to = l => l.lock ? { href: ROOT, onclick: e => { e.preventDefault(); ask(l); }, onauxclick: e => { e.preventDefault(); ask(l); } } : { href: l.url, target: '_blank', rel: 'noopener' };
+async function unlock({ s, i, d, n }, pw) {
+  const B = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)), k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.trim().normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+  const aes = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: B(s), iterations: n }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: B(i) }, aes, B(d)));
+}
+function ask(l) {
+  const input = el('input', { type: 'password', required: '', 'aria-label': '비밀번호', placeholder: '비밀번호', autocomplete: 'off' }), m = el('p', { class: 'msg', role: 'alert' }), ok = el('button', { class: 'btn', text: '들어가기' });
+  const box = el('dialog', { class: 'ask', 'aria-label': l.name + ' 비밀번호', onclose: () => box.remove() }, el('form', { onsubmit: async e => {
+    e.preventDefault(); if (!l.lock.d) { m.textContent = '미리보기예요. 저장한 뒤에 열 수 있어요.'; return; }
+    ok.disabled = true; m.textContent = '확인하는 중...';
+    try { const u = await unlock(l.lock, input.value); if (/^(https?|mailto):/i.test(u)) { m.textContent = '열렸어요! 이동하는 중...'; location.href = u; } }
+    catch { m.textContent = '비밀번호가 달라요.'; input.select(); }
+    ok.disabled = false;
+  } }, el('h2', {}, l.name, key(l)), el('p', { text: '비밀번호를 알아야 들어갈 수 있어요.' }), input, m, el('div', { class: 'r' }, ok, el('button', { class: 'btn', type: 'button', text: '닫기', onclick: () => box.close() }))));
+  document.body.append(box); box.showModal(); input.focus();
+}
+
 /* ---------- 방명록 (Vercel 의 api/guestbook.js 가 저장) ---------- */
 const GB_API = S.guestbookApi || 'api/guestbook';                     // zzun.world 는 파일만 보여주므로 Vercel 전체 주소를 써야 함
 let GB = { state: 'wait', list: [], owner: false };
@@ -58,7 +79,7 @@ const VIEW = {
     const n = Math.max(LINKS.length, 6), nar = i => i >= n - 4;
     return el('div', { class: 'letter' }, el('div', { class: 'paper', style: `--n:${n};--m:${LINKS.length};background-image:url("${lacePaper(theme, 260 + 100 * n)}")` },
       el('h1', { class: 'sr', text: S.siteName }),
-      el('ol', { class: 'list' }, ...LINKS.map((l, i) => el('li', nar(i) ? { class: 'nar' } : {}, el('a', { href: l.url, target: '_blank', rel: 'noopener' }, el('span', { class: 'n' }, el('b', { class: 'num', text: i + 1 + '.' })), el('span', { class: 't', text: l.name }), el('span', { class: 'd', text: l.desc }))))),
+      el('ol', { class: 'list' }, ...LINKS.map((l, i) => el('li', nar(i) ? { class: 'nar' } : {}, el('a', to(l), el('span', { class: 'n' }, el('b', { class: 'num', text: i + 1 + '.' })), el('span', { class: 't' }, l.name, key(l)), el('span', { class: 'd', text: l.desc }))))),
       el('div', { class: 'doll' }, el('img', { src: doll(), alt: '내 캐릭터' })))); },
   widget: () => VIEW.home(),                                          // 모바일 전용: 위젯 칸은 css 에서 보여줌
   profile: () => card('profile', '프로필', el('div', { class: 'pf' }, el('img', { src: doll(), alt: '내 캐릭터' }), el('dl', {}, ...S.profile.map(({ label: k, value: v }) => el('div', {}, el('dt', { text: k }), el('dd', { text: v })))))),
@@ -68,21 +89,21 @@ const VIEW = {
       field('남길 말', el('textarea', { name: 'body', required: '', maxlength: 500 })), el('input', { class: 'hp', name: 'website', tabindex: -1, autocomplete: 'off', 'aria-hidden': 'true' }),
       el('label', { class: 'sec' }, el('input', { type: 'checkbox', name: 'secret' }), '비밀글 (주인만 볼 수 있어요)'), el('button', { class: 'btn', text: '흔적 남기기' }), el('p', { class: 'msg', role: 'alert' })),
     el('div', { id: 'gb' })),
-  favorite: () => card('favorite', '즐겨찾기', el('div', { class: 'fav' }, ...LINKS.map((l, i) => el('a', { href: l.url, target: '_blank', rel: 'noopener' }, img(`assets/icons/li-candy${'abcdefg'[i % 7]}.png`), el('span', {}, el('b', { text: l.name }), el('span', { text: l.desc })))))),
+  favorite: () => card('favorite', '즐겨찾기', el('div', { class: 'fav' }, ...LINKS.map((l, i) => el('a', to(l), img(`assets/icons/li-candy${'abcdefg'[i % 7]}.png`), el('span', {}, el('b', {}, l.name, key(l)), el('span', { text: l.desc })))))),
 };
 
 /* ---------- 그리기 ---------- */
 const known = p => MENU.some(m => m.id === p) ? p : 'home';
-const path = p => ROOT && p !== 'home' ? ROOT + p + '/' : ROOT;
-const fromURL = () => { const q = new URLSearchParams(location.search).get('p'), h = location.hash.slice(1).split('-')[0]; return [known(q || h || (ROOT && location.href.startsWith(ROOT) ? location.href.slice(ROOT.length).split(/[/?#]/)[0] : ''))]; };   // 예전 # 주소도 알아들음
+const path = p => ROOT && p !== 'home' && p !== 'widget' ? ROOT + p + '/' : ROOT;
+const fromURL = () => { const q = new URLSearchParams(location.search).get('p'), h = location.hash.slice(1).split('-')[0]; return [known(q || history.state?.p || h || (ROOT && location.href.startsWith(ROOT) ? location.href.slice(ROOT.length).split(/[/?#]/)[0] : ''))]; };   // 예전 # 주소도 알아들음
 let now = fromURL();
 const page = () => now;
 const go = (p, id) => e => {
   if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault();
-  p = known(p); if (ROOT && p !== now[0]) history.pushState(null, '', path(p));
+  p = known(p); if (ROOT && p !== now[0]) history.pushState({ p }, '', path(p));
   now = [p, id]; draw(); if (!id) { $('#main').focus({ preventScroll: true }); if (innerWidth < 1000 || scrollY > 300) $('#menu').scrollIntoView(); }
 };
-if (ROOT && (location.hash || location.search)) history.replaceState(null, '', path(now[0]));
+if (ROOT && (location.hash || location.search)) history.replaceState({ p: now[0] }, '', path(now[0]));
 function draw() {
   const [p] = page();
   root.dataset.skin = theme; root.dataset.kind = THEMES[theme].kind; root.dataset.side = S.characterSide || 'right'; root.dataset.page = p;
@@ -108,7 +129,7 @@ $('#menu').append(...MENU.map(m => el('a', { href: path(m.id), 'data-p': m.id, o
   for (let i = 1 - f; i <= last; i += 7) tb.append(el('tr', {}, ...Array.from({ length: 7 }, (_, k) => { const d = i + k, ok = d > 0 && d <= last; return el('td', { text: ok ? d : '', ...(d === n.getDate() ? { class: 'now' } : {}) }); })));
   $('#cal').append(tb); }
 
-$('#ban').append(...LINKS.filter(l => l.banner).map(l => el('a', { href: l.url, target: '_blank', rel: 'noopener' }, el('b', { text: l.name }))));
+$('#ban').append(...LINKS.filter(l => l.banner).map(l => el('a', to(l), el('b', {}, l.name, key(l)))));
 $('#stk').append(...S.stickers.map(x => img(x)));
 $('#blood').append(...['A', 'B', 'O', 'AB'].map(b => el('button', { class: 'btn', type: 'button', text: b + '형', onclick: () => { $('#fort').textContent = `${b}형: ` + S.fortunes[Math.floor(Math.random() * S.fortunes.length)]; } })));
 

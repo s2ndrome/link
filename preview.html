@@ -145,7 +145,7 @@ dialog::backdrop{background:var(--tile);opacity:.85}#zoomimg{display:block;margi
 [data-kind=lace] .list .nar a{padding-right:29em}
 [data-side=left][data-kind=lace] .list{left:auto;right:7.8em}[data-side=left][data-kind=lace] .list .nar a{padding:0 2.4em 0 31em!important}[data-side=left][data-kind=lace] .doll{left:6.6em;right:auto}
 .logo{text-decoration:none}.logo b{display:block;font-size:min(72px,calc(62cqw/var(--c)*1.15));line-height:1.25;color:#fff;-webkit-text-stroke:.14em var(--sub);paint-order:stroke fill;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 3px 0 var(--mid));padding-top:.2em;white-space:nowrap}
-.box[hidden]{display:none!important}[data-skin=lacepink] .foot .gif{filter:hue-rotate(135deg)}.list .t,.list .d{overflow-wrap:anywhere}#menu a[href='#widget']{display:none}
+.box[hidden]{display:none!important}[data-skin=lacepink] .foot .gif{filter:hue-rotate(135deg)}.list .t,.list .d{overflow-wrap:anywhere}#menu a[data-p=widget]{display:none}
 
 [data-kind=lace] .site{overflow:visible}
 .wing,.hr{display:none;position:absolute;pointer-events:none}
@@ -162,11 +162,15 @@ dialog::backdrop{background:var(--tile);opacity:.85}#zoomimg{display:block;margi
 .post .tools{display:flex;justify-content:flex-end;gap:10px}.post .lock{color:var(--sub);opacity:.8}.re{margin:8px;padding:8px 10px;background:var(--pale);border:1px dashed var(--ln)}.re .b{padding:0}
 .gbf{display:flex;flex-wrap:wrap;gap:6px;padding:8px}.gbf input,.gbf textarea{flex:1 1 180px;min-width:0;border:1px solid var(--ln);background:#fff;padding:6px;font:inherit;color:inherit}.gbf .msg{flex:1 1 100%}
 
+.lk{display:inline-block;width:.72em;height:.78em;margin-left:.3em;vertical-align:-.04em;background:currentColor;clip-path:polygon(18% 42%,18% 14%,32% 0,68% 0,82% 14%,82% 42%,100% 42%,100% 100%,0 100%,0 42%,18% 42%,36% 42%,64% 42%,64% 20%,36% 20%,36% 42%)}
+.ask{width:min(340px,calc(100vw - 32px));padding:18px;border:2px solid var(--ln);outline:4px solid #fff;background:var(--pale);color:var(--sub);text-align:center}.ask::backdrop{background:#2b5f8566}
+.ask h2{font-size:16px;margin:0 0 6px;overflow-wrap:anywhere}.ask input{width:100%;margin:12px 0 4px;padding:9px;border:1px solid var(--ln);background:#fff;color:inherit;font:inherit;font-size:16px}.ask .r{display:flex;justify-content:center;gap:8px;margin-top:6px}.ask .btn{min-width:90px}
+
 /* 위젯 넘김 버튼: 좁은 화면에서만 */
 .wtabs{display:none}
 
 @media(max-width:1000px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:12px 6px}main{grid-column:1/-1;grid-row:1}.picker{justify-content:flex-start}
- .side{display:contents}.side .box{display:none;grid-column:1/-1}#menu a[href='#widget']{display:flex}[data-page=widget] main{display:none}[data-page=widget] .side .box.on{display:block}html:not([data-page=widget]) .wtabs{display:none}
+ .side{display:contents}.side .box{display:none;grid-column:1/-1}#menu a[data-p=widget]{display:flex}[data-page=widget] main{display:none}[data-page=widget] .side .box.on{display:block}html:not([data-page=widget]) .wtabs{display:none}
  .wtabs{display:flex;flex-wrap:wrap;gap:4px;grid-column:1/-1}.wtabs .btn{flex:1 1 22%}.wtabs .btn{border-width:16px 4px;border-image-width:12px}
  #w-mood .in{display:flex;align-items:center;gap:14px;text-align:left}#w-mood .pic{width:132px;height:150px;flex:none}
  #w-stk .stk{grid-template-columns:repeat(4,1fr)}#w-ban .in,#w-luck .blood{grid-template-columns:1fr 1fr}.ban a{padding:13px 2px}.cal table{font-size:12px;line-height:26px}.recent a{padding:9px 0}
@@ -284,9 +288,23 @@ window.SITE = {
     {
       "name": "gif",
       "desc": "한 줄 소개",
-      "url": "https://s2ndrome.github.io/gif/",
+      "url": "https://zzun.world/gif/",
       "show": true,
       "banner": true
+    },
+    {
+      "name": "4layout",
+      "desc": "한 줄 소개",
+      "url": "https://zzun.world/4layout/",
+      "show": true,
+      "banner": false
+    },
+    {
+      "name": "widget",
+      "desc": "한 줄 소개",
+      "url": "https://zzun.world/widget/",
+      "show": true,
+      "banner": false
     },
     {
       "name": "promm",
@@ -469,6 +487,27 @@ const doll = () => A(S.character || 'assets/character/my.webp');
 const card = (icon, title, ...c) => el('section', { class: 'card' }, el('div', { class: 'pad' }, el('h1', { class: 'ttl' }, img(`assets/icons/${icon}.png`), title, img(`assets/icons/${icon}.png`)), ...c));
 const field = (label, input) => el('label', {}, label, input);
 
+/* ---------- 비밀번호 링크 ----------
+   이 파일들은 모두 공개라서 비밀번호도 주소도 적어두지 않음. 주소는 비밀번호로 암호화된 l.lock 만 있음 */
+const key = l => l.lock ? el('i', { class: 'lk', role: 'img', 'aria-label': '비밀번호 필요' }) : null;
+const to = l => l.lock ? { href: ROOT, onclick: e => { e.preventDefault(); ask(l); }, onauxclick: e => { e.preventDefault(); ask(l); } } : { href: l.url, target: '_blank', rel: 'noopener' };
+async function unlock({ s, i, d, n }, pw) {
+  const B = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)), k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.trim().normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+  const aes = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: B(s), iterations: n }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: B(i) }, aes, B(d)));
+}
+function ask(l) {
+  const input = el('input', { type: 'password', required: '', 'aria-label': '비밀번호', placeholder: '비밀번호', autocomplete: 'off' }), m = el('p', { class: 'msg', role: 'alert' }), ok = el('button', { class: 'btn', text: '들어가기' });
+  const box = el('dialog', { class: 'ask', 'aria-label': l.name + ' 비밀번호', onclose: () => box.remove() }, el('form', { onsubmit: async e => {
+    e.preventDefault(); if (!l.lock.d) { m.textContent = '미리보기예요. 저장한 뒤에 열 수 있어요.'; return; }
+    ok.disabled = true; m.textContent = '확인하는 중...';
+    try { const u = await unlock(l.lock, input.value); if (/^(https?|mailto):/i.test(u)) { m.textContent = '열렸어요! 이동하는 중...'; location.href = u; } }
+    catch { m.textContent = '비밀번호가 달라요.'; input.select(); }
+    ok.disabled = false;
+  } }, el('h2', {}, l.name, key(l)), el('p', { text: '비밀번호를 알아야 들어갈 수 있어요.' }), input, m, el('div', { class: 'r' }, ok, el('button', { class: 'btn', type: 'button', text: '닫기', onclick: () => box.close() }))));
+  document.body.append(box); box.showModal(); input.focus();
+}
+
 /* ---------- 방명록 (Vercel 의 api/guestbook.js 가 저장) ---------- */
 const GB_API = S.guestbookApi || 'api/guestbook';                     // zzun.world 는 파일만 보여주므로 Vercel 전체 주소를 써야 함
 let GB = { state: 'wait', list: [], owner: false };
@@ -500,7 +539,7 @@ const VIEW = {
     const n = Math.max(LINKS.length, 6), nar = i => i >= n - 4;
     return el('div', { class: 'letter' }, el('div', { class: 'paper', style: `--n:${n};--m:${LINKS.length};background-image:url("${lacePaper(theme, 260 + 100 * n)}")` },
       el('h1', { class: 'sr', text: S.siteName }),
-      el('ol', { class: 'list' }, ...LINKS.map((l, i) => el('li', nar(i) ? { class: 'nar' } : {}, el('a', { href: l.url, target: '_blank', rel: 'noopener' }, el('span', { class: 'n' }, el('b', { class: 'num', text: i + 1 + '.' })), el('span', { class: 't', text: l.name }), el('span', { class: 'd', text: l.desc }))))),
+      el('ol', { class: 'list' }, ...LINKS.map((l, i) => el('li', nar(i) ? { class: 'nar' } : {}, el('a', to(l), el('span', { class: 'n' }, el('b', { class: 'num', text: i + 1 + '.' })), el('span', { class: 't' }, l.name, key(l)), el('span', { class: 'd', text: l.desc }))))),
       el('div', { class: 'doll' }, el('img', { src: doll(), alt: '내 캐릭터' })))); },
   widget: () => VIEW.home(),                                          // 모바일 전용: 위젯 칸은 css 에서 보여줌
   profile: () => card('profile', '프로필', el('div', { class: 'pf' }, el('img', { src: doll(), alt: '내 캐릭터' }), el('dl', {}, ...S.profile.map(({ label: k, value: v }) => el('div', {}, el('dt', { text: k }), el('dd', { text: v })))))),
@@ -510,21 +549,21 @@ const VIEW = {
       field('남길 말', el('textarea', { name: 'body', required: '', maxlength: 500 })), el('input', { class: 'hp', name: 'website', tabindex: -1, autocomplete: 'off', 'aria-hidden': 'true' }),
       el('label', { class: 'sec' }, el('input', { type: 'checkbox', name: 'secret' }), '비밀글 (주인만 볼 수 있어요)'), el('button', { class: 'btn', text: '흔적 남기기' }), el('p', { class: 'msg', role: 'alert' })),
     el('div', { id: 'gb' })),
-  favorite: () => card('favorite', '즐겨찾기', el('div', { class: 'fav' }, ...LINKS.map((l, i) => el('a', { href: l.url, target: '_blank', rel: 'noopener' }, img(`assets/icons/li-candy${'abcdefg'[i % 7]}.png`), el('span', {}, el('b', { text: l.name }), el('span', { text: l.desc })))))),
+  favorite: () => card('favorite', '즐겨찾기', el('div', { class: 'fav' }, ...LINKS.map((l, i) => el('a', to(l), img(`assets/icons/li-candy${'abcdefg'[i % 7]}.png`), el('span', {}, el('b', {}, l.name, key(l)), el('span', { text: l.desc })))))),
 };
 
 /* ---------- 그리기 ---------- */
 const known = p => MENU.some(m => m.id === p) ? p : 'home';
-const path = p => ROOT && p !== 'home' ? ROOT + p + '/' : ROOT;
-const fromURL = () => { const q = new URLSearchParams(location.search).get('p'), h = location.hash.slice(1).split('-')[0]; return [known(q || h || (ROOT && location.href.startsWith(ROOT) ? location.href.slice(ROOT.length).split(/[/?#]/)[0] : ''))]; };   // 예전 # 주소도 알아들음
+const path = p => ROOT && p !== 'home' && p !== 'widget' ? ROOT + p + '/' : ROOT;
+const fromURL = () => { const q = new URLSearchParams(location.search).get('p'), h = location.hash.slice(1).split('-')[0]; return [known(q || history.state?.p || h || (ROOT && location.href.startsWith(ROOT) ? location.href.slice(ROOT.length).split(/[/?#]/)[0] : ''))]; };   // 예전 # 주소도 알아들음
 let now = fromURL();
 const page = () => now;
 const go = (p, id) => e => {
   if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault();
-  p = known(p); if (ROOT && p !== now[0]) history.pushState(null, '', path(p));
+  p = known(p); if (ROOT && p !== now[0]) history.pushState({ p }, '', path(p));
   now = [p, id]; draw(); if (!id) { $('#main').focus({ preventScroll: true }); if (innerWidth < 1000 || scrollY > 300) $('#menu').scrollIntoView(); }
 };
-if (ROOT && (location.hash || location.search)) history.replaceState(null, '', path(now[0]));
+if (ROOT && (location.hash || location.search)) history.replaceState({ p: now[0] }, '', path(now[0]));
 function draw() {
   const [p] = page();
   root.dataset.skin = theme; root.dataset.kind = THEMES[theme].kind; root.dataset.side = S.characterSide || 'right'; root.dataset.page = p;
@@ -550,7 +589,7 @@ $('#menu').append(...MENU.map(m => el('a', { href: path(m.id), 'data-p': m.id, o
   for (let i = 1 - f; i <= last; i += 7) tb.append(el('tr', {}, ...Array.from({ length: 7 }, (_, k) => { const d = i + k, ok = d > 0 && d <= last; return el('td', { text: ok ? d : '', ...(d === n.getDate() ? { class: 'now' } : {}) }); })));
   $('#cal').append(tb); }
 
-$('#ban').append(...LINKS.filter(l => l.banner).map(l => el('a', { href: l.url, target: '_blank', rel: 'noopener' }, el('b', { text: l.name }))));
+$('#ban').append(...LINKS.filter(l => l.banner).map(l => el('a', to(l), el('b', {}, l.name, key(l)))));
 $('#stk').append(...S.stickers.map(x => img(x)));
 $('#blood').append(...['A', 'B', 'O', 'AB'].map(b => el('button', { class: 'btn', type: 'button', text: b + '형', onclick: () => { $('#fort').textContent = `${b}형: ` + S.fortunes[Math.floor(Math.random() * S.fortunes.length)]; } })));
 

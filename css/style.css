@@ -147,7 +147,7 @@ dialog::backdrop{background:var(--tile);opacity:.85}#zoomimg{display:block;margi
 [data-kind=lace] .list .nar a{padding-right:29em}
 [data-side=left][data-kind=lace] .list{left:auto;right:7.8em}[data-side=left][data-kind=lace] .list .nar a{padding:0 2.4em 0 31em!important}[data-side=left][data-kind=lace] .doll{left:6.6em;right:auto}
 .logo{text-decoration:none}.logo b{display:block;font-size:min(72px,calc(62cqw/var(--c)*1.15));line-height:1.25;color:#fff;-webkit-text-stroke:.14em var(--sub);paint-order:stroke fill;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 3px 0 var(--mid));padding-top:.2em;white-space:nowrap}
-.box[hidden]{display:none!important}[data-skin=lacepink] .foot .gif{filter:hue-rotate(135deg)}.list .t,.list .d{overflow-wrap:anywhere}#menu a[href='#widget']{display:none}
+.box[hidden]{display:none!important}[data-skin=lacepink] .foot .gif{filter:hue-rotate(135deg)}.list .t,.list .d{overflow-wrap:anywhere}#menu a[data-p=widget]{display:none}
 
 [data-kind=lace] .site{overflow:visible}
 .wing,.hr{display:none;position:absolute;pointer-events:none}
@@ -164,11 +164,15 @@ dialog::backdrop{background:var(--tile);opacity:.85}#zoomimg{display:block;margi
 .post .tools{display:flex;justify-content:flex-end;gap:10px}.post .lock{color:var(--sub);opacity:.8}.re{margin:8px;padding:8px 10px;background:var(--pale);border:1px dashed var(--ln)}.re .b{padding:0}
 .gbf{display:flex;flex-wrap:wrap;gap:6px;padding:8px}.gbf input,.gbf textarea{flex:1 1 180px;min-width:0;border:1px solid var(--ln);background:#fff;padding:6px;font:inherit;color:inherit}.gbf .msg{flex:1 1 100%}
 
+.lk{display:inline-block;width:.72em;height:.78em;margin-left:.3em;vertical-align:-.04em;background:currentColor;clip-path:polygon(18% 42%,18% 14%,32% 0,68% 0,82% 14%,82% 42%,100% 42%,100% 100%,0 100%,0 42%,18% 42%,36% 42%,64% 42%,64% 20%,36% 20%,36% 42%)}
+.ask{width:min(340px,calc(100vw - 32px));padding:18px;border:2px solid var(--ln);outline:4px solid #fff;background:var(--pale);color:var(--sub);text-align:center}.ask::backdrop{background:#2b5f8566}
+.ask h2{font-size:16px;margin:0 0 6px;overflow-wrap:anywhere}.ask input{width:100%;margin:12px 0 4px;padding:9px;border:1px solid var(--ln);background:#fff;color:inherit;font:inherit;font-size:16px}.ask .r{display:flex;justify-content:center;gap:8px;margin-top:6px}.ask .btn{min-width:90px}
+
 /* 위젯 넘김 버튼: 좁은 화면에서만 */
 .wtabs{display:none}
 
 @media(max-width:1000px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:12px 6px}main{grid-column:1/-1;grid-row:1}.picker{justify-content:flex-start}
- .side{display:contents}.side .box{display:none;grid-column:1/-1}#menu a[href='#widget']{display:flex}[data-page=widget] main{display:none}[data-page=widget] .side .box.on{display:block}html:not([data-page=widget]) .wtabs{display:none}
+ .side{display:contents}.side .box{display:none;grid-column:1/-1}#menu a[data-p=widget]{display:flex}[data-page=widget] main{display:none}[data-page=widget] .side .box.on{display:block}html:not([data-page=widget]) .wtabs{display:none}
  .wtabs{display:flex;flex-wrap:wrap;gap:4px;grid-column:1/-1}.wtabs .btn{flex:1 1 22%}.wtabs .btn{border-width:16px 4px;border-image-width:12px}
  #w-mood .in{display:flex;align-items:center;gap:14px;text-align:left}#w-mood .pic{width:132px;height:150px;flex:none}
  #w-stk .stk{grid-template-columns:repeat(4,1fr)}#w-ban .in,#w-luck .blood{grid-template-columns:1fr 1fr}.ban a{padding:13px 2px}.cal table{font-size:12px;line-height:26px}.recent a{padding:9px 0}

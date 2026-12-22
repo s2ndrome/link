@@ -29,17 +29,27 @@ async function load() {
 }
 const uploads = d => new Set(JSON.stringify(d).match(/assets\/upload\/[^"]+/g) || []);
 
+/* ---------- 비밀번호 링크: 주소를 비밀번호로 암호화 (푸는 쪽은 js/app.js) ----------
+   고치는 동안에만 l.secret, l.url, l.pw 가 있고, 저장되는 파일에는 l.lock 만 들어감 */
+const b6 = u => btoa(String.fromCharCode(...u)), un6 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+const aes = async (pw, salt, n, use) => crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: n }, await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.trim().normalize('NFC')), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, [use]);
+async function seal(u, pw) { const s = crypto.getRandomValues(new Uint8Array(16)), i = crypto.getRandomValues(new Uint8Array(12)), n = 600000; return { s: b6(s), i: b6(i), n, d: b6(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: i }, await aes(pw, s, n, 'encrypt'), new TextEncoder().encode(u)))) }; }
+const open = async (k, pw) => new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un6(k.i) }, await aes(pw, un6(k.s), k.n, 'decrypt'), un6(k.d)));
+const PW = 6, pwOk = l => l.lock || !l.secret || (l.pw || '').trim().length >= PW;
+const publicLink = (l, lock) => ({ name: l.name, desc: l.desc, url: lock ? '' : l.url, show: l.show, banner: l.banner, ...(lock && { lock }) });
+const sealed = async d => { const o = JSON.parse(JSON.stringify(d)); o.links = await Promise.all(o.links.map(async l => publicLink(l, l.lock || (l.secret ? await seal(l.url, l.pw) : null)))); return o; };
+
 /* ---------- 저장: 바뀐 것 전부를 커밋 1개로 ---------- */
 const url = v => { v = v.trim(); if (!v) return ''; if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = 'https://' + v; try { const u = new URL(v); return /^(https?|mailto):$/.test(u.protocol) ? v : ''; } catch { return ''; } };
 async function save() {
-  const bad = D.links.findIndex(l => !l.name.trim() || !url(l.url));
-  if (bad >= 0) { tab = 'links'; draw(); msg(`${bad + 1}번 링크의 이름과 주소를 확인해 주세요. 주소는 https:// 로 시작해야 해요.`, 'error'); $(`#c${bad}`)?.scrollIntoView({ block: 'center' }); return; }
+  const bad = D.links.findIndex(l => !l.name.trim() || (!l.lock && !url(l.url)) || !pwOk(l));
+  if (bad >= 0) { tab = 'links'; draw(); msg(pwOk(D.links[bad]) ? `${bad + 1}번 링크의 이름과 주소를 확인해 주세요. 주소는 https:// 로 시작해야 해요.` : `${bad + 1}번 링크의 비밀번호를 ${PW}글자 이상으로 적어주세요.`, 'error'); $(`#c${bad}`)?.scrollIntoView({ block: 'center' }); return; }
   if (!D.siteName.trim()) { tab = 'base'; draw(); msg('홈페이지 이름을 적어주세요.', 'error'); return; }
   if ((D.guestbookApi || '').trim()) {
     const a = url(D.guestbookApi); if (!a.startsWith('https://')) { tab = 'base'; draw(); msg('방명록 서버 주소를 확인해 주세요. https:// 로 시작하는 Vercel 주소예요.', 'error'); return; }
     D.guestbookApi = new URL('/api/guestbook', a).href;                  // 주소 앞부분만 넣어도 되게
   } else D.guestbookApi = '';
-  D.links.forEach(l => { l.name = l.name.trim(); l.url = url(l.url); });
+  D.links.forEach(l => { l.name = l.name.trim(); if (!l.lock) l.url = url(l.url); });
   busy = true; bar(); msg('저장하는 중이에요...');
   try {
     const head = (await api(`/git/ref/heads/${branch}`)).object.sha, now = await read(CFG);
@@ -51,10 +61,10 @@ async function save() {
       const h = text((await read('index.html')).content), safe = D.siteName.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
       await put('index.html', h.replace(/<title>.*?<\/title>/, () => `<title>☆ ${safe} ☆</title>`), 'utf-8');
     }
-    const out = print(D); await put(CFG, out, 'utf-8'); const mine = tree.at(-1).sha;
+    const safeD = await sealed(D), out = print(safeD); await put(CFG, out, 'utf-8'); const mine = tree.at(-1).sha;
     const base = (await api(`/git/commits/${head}`)).tree.sha, t = await api('/git/trees', 'POST', { base_tree: base, tree }), c = await api('/git/commits', 'POST', { message: '관리자 페이지에서 수정', tree: t.sha, parents: [head] });
     try { await api(`/git/refs/heads/${branch}`, 'PATCH', { sha: c.sha, force: false }); } catch (e) { throw e.status === 422 || e.status === 409 ? new Error('방금 다른 곳에서 저장됐어요. 저장을 한 번 더 눌러주세요.') : e; }
-    baseSha = mine; saved = str(); for (const p in files) if (used.has(p)) files[p].done = true;
+    baseSha = mine; D = safeD; saved = str(); for (const p in files) if (used.has(p)) files[p].done = true;
     msg('저장했어요! zzun.world에는 talk 배포를 한 번 돌린 뒤에 보여요.', 'done');
   } catch (e) { msg(e.message, 'error'); }
   busy = false; bar(); draw();
@@ -95,11 +105,22 @@ const photo = (o, k, label, small, kind, max, base = '') => {
     el('div', {}, el('label', { class: 'file sm' }, '사진 고르기', el('input', { type: 'file', accept: 'image/*', onchange: e => take([...e.target.files]) })), o[k] !== base ? el('button', { class: 'del sm', type: 'button', text: base ? '처음 사진으로' : '빼기', onclick: () => { o[k] = base; draw(); touch(); } }) : null)), take));
 };
 
+/* 링크 주소 칸: 보통 / 잠그는 중 / 이미 잠김 */
+const address = l => {
+  if (!l.lock) return [input(l, 'url', '주소', { type: 'url', placeholder: 'https://', inputmode: 'url' }),
+    el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: !!l.secret, onchange: e => { if (e.target.checked) l.secret = true; else { delete l.secret; delete l.pw; } draw(); touch(); } }), '비밀번호를 쳐야 들어가게 하기'),
+    l.secret ? input(l, 'pw', '비밀번호', { maxlength: 60, autocomplete: 'off', small: `${PW}글자 이상. 짧거나 숫자만 있으면 뚫리기 쉬워요. 저장하면 다시 볼 수 없으니 따로 적어두세요.` }) : null];
+  const t = { v: '' }, m = el('p', { class: 'err', role: 'alert' });
+  return [input(t, 'v', '비밀번호로 잠긴 링크예요', { type: 'password', autocomplete: 'off', placeholder: '지금 비밀번호', small: '주소를 고치거나 잠금을 풀려면 지금 비밀번호로 열어주세요. 이름과 소개는 그냥 고쳐도 돼요.' }), m,
+    el('div', { class: 'checks', style: 'gap:8px;margin-top:8px' }, el('button', { class: 'sub sm', type: 'button', text: '열어서 고치기', onclick: async () => { try { l.url = await open(l.lock, t.v); } catch { m.textContent = '비밀번호가 달라요.'; return; } l.secret = true; l.pw = t.v.trim(); delete l.lock; draw(); touch(); } }),
+      el('button', { class: 'sub sm', type: 'button', text: '잊었어요. 새로 정하기', onclick: () => { delete l.lock; l.url = ''; l.secret = true; l.pw = ''; draw(); touch(); } }))];
+};
+
 /* ---------- 탭 ---------- */
 const TABS = {
   links: ['링크', () => [el('h2', { text: `링크 ${D.links.length}개` }), el('p', { class: 'hint', text: '홈 화면에 이 순서대로 나와요. 아래쪽 4개는 캐릭터 옆이라 소개를 짧게 적는 게 예뻐요.' }),
     ...D.links.map((l, i) => el('div', { class: 'card' + (l.show === false ? ' off' : ''), id: 'c' + i }, acts(D.links, i, `${i + 1}. ${l.name || '새 링크'}`),
-      el('div', { class: 'two' }, input(l, 'name', '이름', { maxlength: 30 }), input(l, 'desc', '한 줄 소개', { maxlength: 60 })), input(l, 'url', '주소', { type: 'url', placeholder: 'https://', inputmode: 'url' }),
+      el('div', { class: 'two' }, input(l, 'name', '이름', { maxlength: 30 }), input(l, 'desc', '한 줄 소개', { maxlength: 60 })), ...address(l),
       el('div', { class: 'checks' }, check(l, 'show', '홈페이지에 보이기'), check(l, 'banner', "'놀러가기' 칸에도 보이기")))),
     plus(D.links, () => ({ name: '', desc: '', url: '', show: true, banner: false }), '링크 추가')]],
   base: ['기본', () => [input(D, 'siteName', '홈페이지 이름', { maxlength: 24, small: '이름을 바꾸면 위쪽 로고가 글자로 바뀌어요. 그림 로고를 쓰려면 아래에 넣어주세요.' }),
@@ -125,7 +146,7 @@ function draw() {
   $('#panel').replaceChildren(...TABS[tab][1]().filter(Boolean)); bar();
 }
 /* 미리보기: 저장 전 내용을 iframe 이 읽어 감 */
-function preview() { window.SITE_DRAFT = JSON.parse(str()); window.SITE_DRAFT.links.forEach(l => l.url = url(l.url) || '#'); window.DRAFT_FILES = Object.fromEntries(Object.entries(files).map(([p, f]) => [p, f.url])); const w = $('#frame').contentWindow; if ($('#frame').src) w.location.reload(); else $('#frame').src = '../index.html'; }
+function preview() { window.SITE_DRAFT = JSON.parse(str()); window.SITE_DRAFT.links = window.SITE_DRAFT.links.map(l => publicLink({ ...l, url: url(l.url || '') || '#' }, l.lock || (l.secret ? {} : null))); window.DRAFT_FILES = Object.fromEntries(Object.entries(files).map(([p, f]) => [p, f.url])); const w = $('#frame').contentWindow; if ($('#frame').src) w.location.reload(); else $('#frame').src = '../index.html'; }
 
 /* ---------- 시작 ---------- */
 const box = { get: () => { try { return localStorage.getItem('s2_token') || sessionStorage.getItem('s2_token') || ''; } catch { return ''; } }, set: (t, k) => { try { (k ? localStorage : sessionStorage).setItem('s2_token', t); } catch {} }, clear: () => { try { localStorage.removeItem('s2_token'); sessionStorage.removeItem('s2_token'); } catch {} } };
