@@ -13,12 +13,11 @@ const el = (t, p = {}, ...c) => {
 };
 const img = (src, w, alt = '') => el('img', { src: A(src), alt, ...(w ? { style: `--w:${w}` } : {}) });
 const pad = n => String(n).padStart(2, '0'), day = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const PAGES = [['home', 'HOME', 'home'], ['profile', 'PROFILE', 'profile'], ['diary', 'DIARY', 'diary'], ['gallery', 'GALLERY', 'gallery'], ['guestbook', 'GUESTBOOK', 'guest'], ['favorite', 'FAVORITE', 'favorite'], ['archive', 'ARCHIVE', 'archive']];
+const PAGES = [['home', 'HOME', 'home'], ['profile', 'PROFILE', 'profile'], ['guestbook', 'GUESTBOOK', 'guest'], ['favorite', 'FAVORITE', 'favorite']];
 const names = S.pickThemes || Object.keys(S.themes);
-const q = new URLSearchParams(location.search).get('theme'), asked = S.themes[q] ? q : names[q - 1];
+const q = new URLSearchParams(location.search).get('theme'), asked = S.showThemePicker && (S.themes[q] ? q : names[q - 1]);
 let theme = asked || (S.showThemePicker && names.find(n => n === store.get('theme'))) || S.defaultTheme;
 const doll = () => A(S.character || `assets/character/${theme}.png`);
-const diary = () => [...store.get('diary', []), ...S.diary].sort((a, b) => b.date.localeCompare(a.date));
 const guests = () => store.get('guest', []);
 
 /* ---------- 편지지 목록 ---------- */
@@ -31,7 +30,7 @@ const mark = i => S.themes[theme].kind === 'lace' ? el('b', { class: 'num', text
 const card = (icon, title, ...c) => el('section', { class: 'card' }, el('div', { class: 'pad' }, el('h1', { class: 'ttl' }, img(`assets/icons/${icon}.png`), title, img(`assets/icons/${icon}.png`)), ...c));
 const field = (label, input) => el('label', {}, label, input);
 const post = (p, kind) => el('article', { class: 'post', id: 'p-' + p.id },
-  el('h3', {}, p.title || p.name, el('span', { text: p.date }), p.mood ? el('span', { text: '기분: ' + p.mood }) : null),
+  el('h3', {}, p.name, el('span', { text: p.date })),
   el('div', { class: 'b', text: p.body }),
   p.mine ? el('button', { class: 'del', type: 'button', text: '지우기', onclick: e => { if (e.target.dataset.sure) { store.set(kind, store.get(kind, []).filter(x => x.id !== p.id)); draw(); } else { e.target.dataset.sure = 1; e.target.textContent = '정말 지울까요? (한 번 더)'; } } }) : null);
 const save = (kind, f) => {
@@ -45,19 +44,11 @@ const VIEW = {
     el('ol', { class: 'list' }, ...S.links.map((l, i) => el('li', {}, el('a', { href: l.url, target: '_blank', rel: 'noopener' }, el('span', { class: 'n' }, mark(i)), el('span', { class: 't', text: l.name }), el('span', { class: 'd', text: l.desc }))))),
     el('div', { class: 'doll' }, el('img', { src: doll(), alt: '내 캐릭터' })))); },
   profile: () => card('profile', '프로필', el('div', { class: 'pf' }, el('img', { src: doll(), alt: '내 캐릭터' }), el('dl', {}, ...S.profile.map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: v })))))),
-  diary: () => card('diary', '다이어리',
-    el('form', { class: 'write', onsubmit: e => { e.preventDefault(); save('diary', e.target); } },
-      el('div', { class: 'r' }, field('제목', el('input', { name: 'title', required: '', maxlength: 40 })), field('기분', el('select', { name: 'mood' }, ...['행복', '설렘', '우울', '짜증', '졸림', '심심'].map(m => el('option', { text: m }))))),
-      field('내용', el('textarea', { name: 'body', required: '', maxlength: 2000 })), el('button', { class: 'btn', text: '일기 쓰기' })),
-    ...diary().map(p => post(p, 'diary'))),
-  gallery: () => card('gallery', '갤러리', el('p', { class: 'note', text: '사진을 누르면 크게 볼 수 있어요' }), el('div', { class: 'gal' }, ...S.gallery.map(g => el('button', { type: 'button', onclick: () => { $('#zoomimg').src = A(g.src); $('#zoomimg').alt = g.title; $('#zoomcap').textContent = g.title; $('#zoom').showModal(); } }, img(g.src, 0, ''), g.title)))),
   guestbook: () => card('guest', '방명록',
     el('form', { class: 'write', onsubmit: e => { e.preventDefault(); save('guest', e.target); } },
       field('이름', el('input', { name: 'name', required: '', maxlength: 16 })), field('남길 말', el('textarea', { name: 'body', required: '', maxlength: 500 })), el('button', { class: 'btn', text: '흔적 남기기' })),
     ...(guests().length ? guests().map(p => post(p, 'guest')) : [el('p', { class: 'note', text: '아직 글이 없어요. 첫 번째로 흔적을 남겨주세요!' })])),
   favorite: () => card('favorite', '즐겨찾기', el('div', { class: 'fav' }, ...S.links.map((l, i) => el('a', { href: l.url, target: '_blank', rel: 'noopener' }, img(`assets/icons/li-candy${'abcdefg'[i % 7]}.png`), el('span', {}, el('b', { text: l.name }), el('span', { text: l.desc })))))),
-  archive: () => { const g = {}; diary().forEach(p => (g[p.date.slice(0, 7)] ??= []).push(p));
-    return card('archive', '글 창고', el('div', { class: 'arc' }, ...Object.entries(g).flatMap(([m, ps]) => [el('h3', {}, el('i', { text: `${m.replace('-', '년 ')}월 (${ps.length})` })), ...ps.map(p => el('a', { href: '#diary-' + p.id, text: `${p.date.slice(5)}  ${p.title}` }))]))); },
 };
 
 /* ---------- 그리기 ---------- */
@@ -72,8 +63,7 @@ function draw() {
   document.querySelectorAll('[data-doll]').forEach(i => i.src = S.characterFace ? A(S.characterFace) : doll());
   document.querySelectorAll('#menu a').forEach(a => a.hash === '#' + p ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.querySelectorAll('#picker button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === theme));
-  const d = diary(); $('#moodline').textContent = d[0] ? `오늘은 ${d[0].mood} 모드` : '';
-  $('#recent').replaceChildren(...d.slice(0, 4).map((x, i) => el('li', {}, el('a', { href: '#diary-' + x.id }, x.title + ' ', i ? null : el('img', { class: 'gif', src: A('assets/gif/new.gif'), alt: 'NEW', width: 40 })))));
+  $('#moodline').textContent = S.mood;
   $('#recentg').replaceChildren(...(guests().length ? guests().slice(0, 4).map(x => el('li', {}, el('a', { href: '#guestbook-' + x.id, text: `${x.name}: ${x.body.slice(0, 18)}` }))) : [el('li', {}, el('a', { href: '#guestbook', text: '방명록 남기러 가기' }))]));
   if (id) document.getElementById('p-' + id)?.scrollIntoView({ block: 'center' });
 }
@@ -89,10 +79,11 @@ else $('#picker').remove();
   $('#cal').append(tb); }
 
 $('#ban').append(...S.links.slice(0, 4).map(l => el('a', { href: l.url, target: '_blank', rel: 'noopener' }, el('b', { text: l.name }))));
+$('#stk').append(...S.stickers.map(x => img(x)));
 $('#blood').append(...['A', 'B', 'O', 'AB'].map(b => el('button', { class: 'btn', type: 'button', text: b + '형', onclick: () => { $('#fort').textContent = `${b}형: ` + S.fortunes[Math.floor(Math.random() * S.fortunes.length)]; } })));
 
 /* ---------- 모바일: 위젯을 버튼으로 하나씩 보기 ---------- */
-{ const W = [['mood', '기분'], ['bgm', 'BGM'], ['cal', '달력'], ['ban', '놀러가기'], ['new', '새 글'], ['word', '한마디'], ['luck', '운세'], ['stk', '스티커']];
+{ const W = [['mood', '기분'], ['bgm', 'BGM'], ['cal', '달력'], ['ban', '놀러가기'], ['word', '한마디'], ['luck', '운세'], ['stk', '스티커']];
   const show = k => { for (const [w] of W) { $('#w-' + w).classList.toggle('on', w === k); $('#t-' + w).setAttribute('aria-pressed', w === k); } store.set('widget', k); };
   $('#wtabs').append(...W.map(([k, t]) => el('button', { class: 'btn', type: 'button', id: 't-' + k, text: t, onclick: () => show(k) })));
   const k = store.get('widget'); show(W.some(w => w[0] === k) ? k : 'mood'); }
