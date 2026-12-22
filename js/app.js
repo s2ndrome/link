@@ -75,7 +75,7 @@ const post = p => {
 };
 const entries = () => { const box = $('#gb'); if (!box) return; const note = { wait: '방명록을 불러오는 중이에요...', err: GB.msg }[GB.state] || (GB.list.length ? '' : '아직 글이 없어요. 첫 번째로 흔적을 남겨주세요!');
   box.replaceChildren(...(note ? [el('p', { class: 'note', text: note })] : GB.list.map(post))); const id = page()[1]; if (id) document.getElementById('p-' + id)?.scrollIntoView({ block: 'center' }); };
-const words = () => $('#recentg').replaceChildren(...(GB.list.length ? GB.list.slice(0, 4).map(x => el('li', {}, el('a', { href: path('guestbook'), onclick: go('guestbook', x.id), text: `${x.name}: ${x.text == null ? '비밀글' : x.text.slice(0, 18)}` }))) : [el('li', {}, el('a', { href: path('guestbook'), onclick: go('guestbook'), text: '방명록 남기러 가기' }))]));
+const words = () => $('#recentg').replaceChildren(...(GB.list.length ? GB.list.slice(0, 3).map(x => el('li', {}, el('a', { href: path('guestbook'), onclick: go('guestbook', x.id), text: `${x.name}: ${x.text == null ? '비밀글' : x.text}` }))) : [el('li', {}, el('a', { href: path('guestbook'), onclick: go('guestbook'), text: '방명록 남기러 가기' }))]));
 
 const VIEW = {
   home: () => {                                                       // 캐릭터와 겹치는 아래 4줄은 글을 짧게 감싼다

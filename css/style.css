@@ -207,3 +207,6 @@ dialog.ask::backdrop{background:rgb(150 190 220/.6);opacity:1}[data-skin=lacepin
  .ttl{font-size:20px}.pf{grid-template-columns:1fr}.pf>img{width:200px;margin:auto}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.gif,.pop{display:none}[data-skin]{--gl:linear-gradient(var(--mid),var(--mid))}}
+
+/* 한마디: 방명록 최근 3개를 자르지 않고 전부. 아주 길면 이 칸 안에서 스크롤 */
+#recentg{max-height:340px;overflow-y:auto;scrollbar-width:thin}#recentg a{display:block;font-size:11px;line-height:1.45;letter-spacing:-.2px;word-break:normal;padding:3px 0;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}

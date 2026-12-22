@@ -205,6 +205,9 @@ dialog.ask::backdrop{background:rgb(150 190 220/.6);opacity:1}[data-skin=lacepin
  .ttl{font-size:20px}.pf{grid-template-columns:1fr}.pf>img{width:200px;margin:auto}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.gif,.pop{display:none}[data-skin]{--gl:linear-gradient(var(--mid),var(--mid))}}
+
+/* 한마디: 방명록 최근 3개를 자르지 않고 전부. 아주 길면 이 칸 안에서 스크롤 */
+#recentg{max-height:340px;overflow-y:auto;scrollbar-width:thin}#recentg a{display:block;font-size:11px;line-height:1.45;letter-spacing:-.2px;word-break:normal;padding:3px 0;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -364,7 +367,7 @@ window.SITE = {
     "tune": "candy",
     "auto": true,
     "src": "",
-    "title": ""
+    "title": "안녕 이거 내 쭌모쮜야 "
   },
   "fortunes": [
     "반가운 연락이 와요!",
@@ -556,7 +559,7 @@ const post = p => {
 };
 const entries = () => { const box = $('#gb'); if (!box) return; const note = { wait: '방명록을 불러오는 중이에요...', err: GB.msg }[GB.state] || (GB.list.length ? '' : '아직 글이 없어요. 첫 번째로 흔적을 남겨주세요!');
   box.replaceChildren(...(note ? [el('p', { class: 'note', text: note })] : GB.list.map(post))); const id = page()[1]; if (id) document.getElementById('p-' + id)?.scrollIntoView({ block: 'center' }); };
-const words = () => $('#recentg').replaceChildren(...(GB.list.length ? GB.list.slice(0, 4).map(x => el('li', {}, el('a', { href: path('guestbook'), onclick: go('guestbook', x.id), text: `${x.name}: ${x.text == null ? '비밀글' : x.text.slice(0, 18)}` }))) : [el('li', {}, el('a', { href: path('guestbook'), onclick: go('guestbook'), text: '방명록 남기러 가기' }))]));
+const words = () => $('#recentg').replaceChildren(...(GB.list.length ? GB.list.slice(0, 3).map(x => el('li', {}, el('a', { href: path('guestbook'), onclick: go('guestbook', x.id), text: `${x.name}: ${x.text == null ? '비밀글' : x.text}` }))) : [el('li', {}, el('a', { href: path('guestbook'), onclick: go('guestbook'), text: '방명록 남기러 가기' }))]));
 
 const VIEW = {
   home: () => {                                                       // 캐릭터와 겹치는 아래 4줄은 글을 짧게 감싼다
