@@ -62,9 +62,15 @@ window.SITE = {
     {
       "name": "SEOL KIT",
       "desc": "개인 홈페이지 키트",
-      "url": "https://codenamesyndrome.notion.site/seol-kit",
+      "url": "",
       "show": true,
-      "banner": false
+      "banner": false,
+      "lock": {
+        "s": "2tKuQqtI3gkklW1xPHY29g==",
+        "i": "pIxGK7FM0sEljKtM",
+        "n": 600000,
+        "d": "PlEXTeB2mC2/c7GYrC9fnYegy1g5n0Acxq5cVDTo+PNpBe+CoojC3/56gGw3nIb/juMxsnNFWcl++emVpg=="
+      }
     }
   ],
   "character": "assets/character/my.webp",
