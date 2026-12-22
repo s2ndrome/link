@@ -119,8 +119,8 @@ window.SITE = {
     }
   ],
   "bgm": {
-    "tune": "hop",
-    "auto": false,
+    "tune": "candy",
+    "auto": true,
     "src": "",
     "title": ""
   },
