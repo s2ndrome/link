@@ -86,7 +86,7 @@ const entries = () => { const box = $('#gb'); if (!box) return; const note = { w
 const words = () => $('#recentg').replaceChildren(...(GB.list.length ? GB.list.slice(0, 3).map(x => el('li', {}, el('a', { href: path('guestbook'), onclick: go('guestbook', x.id), text: `${x.name}: ${x.text == null ? '비밀글' : x.text}` }))) : [el('li', {}, el('a', { href: path('guestbook'), onclick: go('guestbook'), text: '방명록 남기러 가기' }))]));
 
 const VIEW = {
-  home: () => {                                                       // 캐릭터와 겹치는 아래 4줄은 글을 짧게 감싼다
+  home: () => {                                                       // 캐릭터가 왼쪽일 때 아래 4줄은 글 시작을 비켜준다
     const n = Math.max(LINKS.length, 6), nar = i => i >= n - 4;
     return el('div', { class: 'letter' }, el('div', { class: 'paper', style: `--n:${n};--m:${LINKS.length};background-image:url("${lacePaper(theme, 260 + 100 * n)}")` },
       el('h1', { class: 'sr', text: S.siteName }),
@@ -103,7 +103,7 @@ const VIEW = {
   favorite: () => card('favorite', '즐겨찾기', el('div', { class: 'fav laced' }, ...LINKS.map((l, i) => el('a', to(l), el('i', {}, img(`assets/icons/li-candy${'abcdefg'[i % 7]}.png`)), el('span', {}, el('b', {}, l.name, key(l)), l.desc ? el('span', { text: l.desc }) : null))))),
 };
 
-/* ---------- 링크 글씨는 항상 한 줄: 캐릭터 그림이 실제로 있는 곳만 비켜가고, 모자라면 글씨를 줄임 ---------- */
+/* ---------- 링크 글씨는 항상 한 줄이고 말줄임표 없음: 길면 캐릭터 뒤로 들어감 (캐릭터가 왼쪽일 때만 글 시작을 비켜줌) ---------- */
 const shape = {};                                                      // 캐릭터 그림에서 줄마다 왼쪽·오른쪽 끝 위치
 function outline(i) {
   if (shape[i.src] !== undefined) return shape[i.src];
@@ -116,14 +116,14 @@ function outline(i) {
 }
 function fit() {
   const list = $('.list'), i = $('.doll img'); if (!list) return;
-  const left = root.dataset.side === 'left', cap = (a, v) => Math.min(v, a.clientWidth * .62) + 'px', rows = i?.naturalWidth ? outline(i) : null; let box;
+  const left = root.dataset.side === 'left', cap = (a, v) => Math.min(v, a.clientWidth * .62) + 'px', rows = left && i?.naturalWidth ? outline(i) : null; let box;
   if (rows) { const b = i.getBoundingClientRect(), k = Math.min(b.width / i.naturalWidth, b.height / i.naturalHeight), w = i.naturalWidth * k, h = i.naturalHeight * k; box = { x: b.left + (b.width - w) / 2, y: b.bottom - h, w, h }; }
   list.classList.toggle('free', !!rows);
   for (const a of list.querySelectorAll('a')) {
     a.style.padding = ''; const T = [...a.querySelectorAll('.t,.d')]; T.forEach(t => { t.style.fontSize = ''; t.classList.remove('cut'); });
     if (box) {
       const r = a.getBoundingClientRect(), hit = rows.filter((v, n) => { const y = box.y + (n + .5) / rows.length * box.h; return v[1] > 0 && y > r.top + r.height * .1 && y < r.bottom - r.height * .1; });
-      if (hit.length) { if (left) a.style.paddingLeft = cap(a, Math.max(parseFloat(getComputedStyle(a).paddingLeft), box.x + box.w * Math.max(...hit.map(v => v[1])) + 8 - r.left)); else a.style.paddingRight = cap(a, Math.max(parseFloat(getComputedStyle(a).paddingRight), r.right - box.x - box.w * Math.min(...hit.map(v => v[0])) + 8)); }
+      if (hit.length) a.style.paddingLeft = cap(a, Math.max(parseFloat(getComputedStyle(a).paddingLeft), box.x + box.w * Math.max(...hit.map(v => v[1])) + 8 - r.left));
     }
     T.forEach(t => { const f = parseFloat(getComputedStyle(t).fontSize), min = Math.min(f, 11); if (t.scrollWidth > t.clientWidth) { t.style.fontSize = Math.max(min, Math.floor(f * t.clientWidth / t.scrollWidth * 10) / 10) + 'px'; t.classList.toggle('cut', t.scrollWidth > t.clientWidth); } });
   }
