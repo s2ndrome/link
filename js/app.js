@@ -192,15 +192,22 @@ $('#blood').append(...['A', 'B', 'O', 'AB'].map(b => el('button', { class: 'btn'
   store.set('visit', v); $('#today').textContent = v.today; $('#total').textContent = String(v.total).padStart(5, '0'); }
 
 /* ---------- BGM ---------- */
-{ $('#bgmtitle').textContent = '♬ ' + S.bgm.title; let on = false, ac, timer, step = 0, audio;
-  const M = [76, 0, 79, 84, 83, 0, 79, 0, 81, 0, 84, 81, 79, 0, 0, 0, 77, 0, 81, 84, 83, 0, 79, 76, 74, 0, 76, 77, 76, 0, 0, 0], B = [48, 55, 45, 52, 41, 48, 43, 47];
-  const beep = (n, len, vol, type) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.value = 440 * 2 ** ((n - 69) / 12); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len); };
-  $('#bgm').onclick = async () => {
-    on = !on;
-    if (S.bgm.src) { audio ??= Object.assign(new Audio(A(S.bgm.src)), { loop: true }); try { on ? await audio.play() : audio.pause(); } catch { on = false; } }
-    else if (on) { ac ??= new AudioContext(); ac.resume(); timer = setInterval(() => { const n = M[step % 32]; if (n) beep(n, .35, .05, 'square'); if (step % 4 === 0) beep(B[(step >> 2) % 8], .6, .09, 'triangle'); step++; }, 190); }
-    else clearInterval(timer);
-    $('#bgm').textContent = on ? '♪ BGM ON' : '♪ BGM OFF'; $('#bgm').setAttribute('aria-pressed', on);
+{ const TUNES = { hop: ['폴짝폴짝 젤리', 38.4], dress: ['꾸미기 놀이', 30.96773], candy: ['별사탕 오르골', 33.48837] };   // [이름, 한 바퀴 길이(초)]  tools/bgm.py 로 만든 곡
+  const id = TUNES[S.bgm.tune] ? S.bgm.tune : 'hop', [name, len] = TUNES[id], own = S.bgm.src, t = S.bgm.title, btn = $('#bgm');
+  $('#bgmtitle').textContent = '♬ ' + (!own && (!t || t === '내장 멜로디') ? name : t); let on = false, ac, node, audio;
+  const show = (txt = on ? '♪ BGM ON' : '♪ BGM OFF') => { btn.textContent = txt; btn.setAttribute('aria-pressed', on); };
+  const start = async () => {                                          // 앞뒤로 이어지는 부분이 붙어 있어서 끊김 없이 반복됨
+    const src = A(`assets/bgm/${id}.mp3`), raw = src.startsWith('data:') ? Uint8Array.from(atob(src.split(',')[1]), c => c.charCodeAt(0)).buffer : await fetch(src).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); });
+    const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = await ac.decodeAudioData(raw); n.loop = true; n.loopStart = .5; n.loopEnd = .5 + len; g.gain.value = .6; n.connect(g).connect(ac.destination); n.start(0, .5); return n;
+  };
+  btn.onclick = async () => {
+    on = !on; show();
+    try {
+      if (own) { audio ??= Object.assign(new Audio(A(own)), { loop: true, volume: .7 }); on ? await audio.play() : audio.pause(); }
+      else if (!on) await ac.suspend();
+      else { ac ??= new AudioContext(); const p = ac.resume(); if (!node) { show('♪ 불러오는 중'); node = start(); } await p; await node; if (!on) await ac.suspend(); }
+    } catch (e) { if (e?.name !== 'AbortError') { on = false; node = null; } }
+    show();
   }; }
 
 /* ---------- 하트/별 뿌리기 ---------- */

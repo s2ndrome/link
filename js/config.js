@@ -113,8 +113,9 @@ window.SITE = {
     }
   ],
   "bgm": {
+    "tune": "hop",
     "src": "",
-    "title": "내장 멜로디"
+    "title": ""
   },
   "fortunes": [
     "반가운 연락이 와요!",
