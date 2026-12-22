@@ -164,8 +164,16 @@ dialog::backdrop{background:var(--tile);opacity:.85}#zoomimg{display:block;margi
 .gbf{display:flex;flex-wrap:wrap;gap:6px;padding:8px}.gbf input,.gbf textarea{flex:1 1 180px;min-width:0;border:1px solid var(--ln);background:#fff;padding:6px;font:inherit;color:inherit}.gbf .msg{flex:1 1 100%}
 
 .lk{display:inline-block;width:.72em;height:.78em;margin-left:.3em;vertical-align:-.04em;background:currentColor;clip-path:polygon(18% 42%,18% 14%,32% 0,68% 0,82% 14%,82% 42%,100% 42%,100% 100%,0 100%,0 42%,18% 42%,36% 42%,64% 42%,64% 20%,36% 20%,36% 42%)}
-.ask{width:min(340px,calc(100vw - 32px));padding:18px;border:2px solid var(--ln);outline:4px solid #fff;background:var(--pale);color:var(--sub);text-align:center}.ask::backdrop{background:#2b5f8566}
-.ask h2{font-size:16px;margin:0 0 6px;overflow-wrap:anywhere}.ask input{width:100%;margin:12px 0 4px;padding:9px;border:1px solid var(--ln);background:#fff;color:inherit;font:inherit;font-size:16px}.ask .r{display:flex;justify-content:center;gap:8px;margin-top:6px}.ask .btn{min-width:90px}
+dialog.ask.ask{width:min(368px,calc(100vw - 12px));max-width:none;aspect-ratio:368/328;border:0;padding:0;background:50%/100% 100% no-repeat;color:var(--ink);text-align:center;overflow:visible;image-rendering:auto;filter:drop-shadow(0 6px 14px rgb(40 80 115/.3));animation:askin .22s ease-out}
+dialog.ask::backdrop{background:rgb(150 190 220/.6);opacity:1}[data-skin=lacepink] dialog.ask::backdrop{background:rgb(232 170 192/.6)}
+.ask form{position:absolute;inset:14.5% 19%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ask h2{--o:var(--sub);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding:2px 3px 0;font-size:24px;line-height:1.25;margin:0;color:#fff;overflow-wrap:anywhere;text-shadow:2px 0 var(--o),-2px 0 var(--o),0 2px var(--o),0 -2px var(--o),2px 2px var(--o),-2px 2px var(--o),2px -2px var(--o),-2px -2px var(--o)}.ask h2 .lk{background:var(--o)}
+.ask .sub{font-size:12px;color:var(--ink);margin:5px 0 11px}
+.ask input,.ask .go{width:100%;height:40px;font:inherit;font-size:16px;border-radius:0;clip-path:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px))}
+.ask input{clip-path:polygon(0 2px,2px 2px,2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px));padding:0 12px;border:2px solid var(--ln);background:#fff;color:var(--ink);text-align:center;outline:0}.ask input::placeholder{color:var(--sub);opacity:.75}.ask input:focus{border-color:var(--sub)}
+.ask .msg{font-size:12px;line-height:18px;min-height:18px;margin:3px 0}.ask .go{border:0;background:var(--sub);color:#fff;font-weight:700;font-size:15px;outline:1px dashed rgb(255 255 255/.8);outline-offset:-6px}.ask .go:hover,.ask .go:focus-visible{background:var(--ink)}.ask .go:focus-visible{outline:2px solid #fff}.ask .go:disabled{opacity:.6}
+.ask .x{position:absolute;top:13.5%;right:12%;width:36px;height:36px;border:0;background:none;padding:0}.ask .x::before,.ask .x::after{content:'';position:absolute;left:11px;top:17px;width:14px;height:2px;background:var(--sub);transform:rotate(45deg)}.ask .x::after{transform:rotate(-45deg)}.ask .x:hover::before,.ask .x:hover::after{background:var(--hot)}
+.ask.no form{animation:askno .3s}@keyframes askin{from{opacity:0;transform:translateY(10px) scale(.97)}}@keyframes askno{25%,75%{transform:translateX(-5px)}50%{transform:translateX(5px)}}@media(prefers-reduced-motion:reduce){dialog.ask.ask,.ask.no form{animation:none}}
 
 /* 위젯 넘김 버튼: 좁은 화면에서만 */
 .wtabs{display:none}
@@ -407,7 +415,6 @@ window.SITE = {
   "copyright": "COPYRIGHT(C) 2026 쭌식이의 링크모아 ALL RIGHTS RESERVED.",
   "guestbookApi": "https://link-ten-iota.vercel.app/api/guestbook",
   "github": {
-    "owner": "s2ndrome",
     "repo": "link",
     "branch": "main"
   }
@@ -427,6 +434,24 @@ window.lacePaper = (() => {
   const arcs = pts => pts.slice(1).map((b, i) => { const a = pts[i], r = f(hypot(a[0] - b[0], a[1] - b[1]) * .54); return `A${r},${r} 0 0 1 ${P2(b)}`; }).join('');
   const wave = (P, n, m, h) => { const t = []; for (let k = 0; k < n; k++) for (let j = 0; j < m; j++) t.push(at(P, (k + j / m) / n, h * sin(PI * j / m) ** .7)); t.push(t[0]); return `M${P2(t[0])}${arcs(t)}Z`; };
   const seq = (n, fn) => Array.from({ length: n }, (_, k) => fn(k)).join('');
+  /* 비밀번호 창: 도트로 찍은 흰 레이스 테두리 (고리 안에 하트, 구슬, 바느질선, 겹줄). 한 칸 = 화면 2px */
+  window.laceNote = skin => {
+    const c = C[skin] || C.laceblue, nx = 8, ny = 7, K = 12, W = K * 2 + 20 * nx, H = K * 2 + 20 * ny, line = new Set(), white = new Set();
+    const HEART = ['.##.##.', '#..#..#', '#.....#', '.#...#.', '..#.#..', '...#...'], half = [[8, 0], [9, 0], [10, 0], [6, 1], [7, 1], [5, 2], [4, 3], [4, 4], [4, 5], [2, 6], [3, 6], [4, 6], [1, 7], [3, 8], [4, 8], [2, 9], [5, 9], [2, 10], [5, 10], [3, 11], [4, 11]];
+    const motif = [...half, ...half.map(([x, y]) => [20 - x, y])]; HEART.forEach((r, y) => [...r].forEach((v, x) => v === '#' && motif.push([x + 7, y + 3])));
+    const top = Array(21).fill(8); half.forEach(([x, y]) => { for (const k of [x, 20 - x]) top[k] = Math.min(top[k], y); });
+    const sides = [[nx, (x, y) => [x, y]], [nx, (x, y) => [x, H - 1 - y]], [ny, (x, y) => [y, x]], [ny, (x, y) => [W - 1 - y, x]]];
+    for (const [n, at] of sides) {
+      const put = (set, x, y) => set.add(at(x, y).join());
+      for (let k = 0; k < n; k++) { for (const [x, y] of motif) put(line, K + 20 * k + x, y); for (let x = 0; x <= 20; x++) for (let y = top[x]; y < 16; y++) put(white, K + 20 * k + x, y); if (k) for (let y = 8; y < 12; y++) put(line, K + 20 * k, y); }
+      for (let x = 17; x < K * 2 + 20 * n - 17; x++) if ((x - 17) % 8 < 5) put(line, x, 14);
+    }
+    for (let k = 0; k < 5; k++) for (const [x, y] of [[12 - k, 8 + k]]) for (const [a, b] of [[x, y], [W - 1 - x, y], [x, H - 1 - y], [W - 1 - x, H - 1 - y]]) line.add(a + ',' + b);
+    for (let x = 8; x < 17; x++) for (let y = 8; y < 17; y++) if (x + y >= 20) for (const [a, b] of [[x, y], [W - 1 - x, y], [x, H - 1 - y], [W - 1 - x, H - 1 - y]]) white.add(a + ',' + b);
+    const dots = set => [...set].map(p => `M${p.replace(',', ' ')}h1v1h-1z`).join(''), r = (d, col) => `<rect x="${d}" y="${d}" width="${W - 2 * d}" height="${H - 2 * d}" fill="${col}"/>`;
+    const deco = [[25, 25, 2], [25, 44, 1], [W - 32, H - 31, 1], [W - 33, 46, 1], [25, H - 31, 1]].map(([x, y, z]) => HEART.map((q, b) => [...q].map((v, a) => v === '#' ? `M${x + a * z} ${y + b * z}h${z}v${z}h-${z}z` : '').join('')).join('')).join('');
+    return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W * 2}" height="${H * 2}" shape-rendering="crispEdges"><path d="${dots(white)}" fill="#fff"/>${r(16, '#fff')}<path d="${dots(line)}" fill="${c.l}"/>${r(17, c.l)}${r(18, '#fff')}${r(20, c.l)}${r(21, c.p)}<path d="${deco}" fill="#fff" fill-opacity=".75"/></svg>`);
+  };
   return (skin, H) => {
     const c = C[skin] || C.laceblue, l = c.l, W = 720, X = 74, d = fn => fn.map(p => `M${p[0]},${p[1]}h.01`).join('');
     const P = box(20, 20, W - 40, H - 40, 26), N = Math.round(P.length / 32), Q = box(52, 52, W - 104, H - 104, 16), M = Math.round(Q.length / 30);
@@ -488,14 +513,14 @@ async function unlock({ s, i, d, n }, pw) {
   return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: B(i) }, aes, B(d)));
 }
 function ask(l) {
-  const input = el('input', { type: 'password', required: '', 'aria-label': '비밀번호', placeholder: '비밀번호', autocomplete: 'off' }), m = el('p', { class: 'msg', role: 'alert' }), ok = el('button', { class: 'btn', text: '들어가기' });
-  const box = el('dialog', { class: 'ask', 'aria-label': l.name + ' 비밀번호', onclose: () => box.remove() }, el('form', { onsubmit: async e => {
+  const input = el('input', { type: 'password', required: '', 'aria-label': '비밀번호', placeholder: '비밀번호', autocomplete: 'off' }), m = el('p', { class: 'msg', role: 'alert' }), ok = el('button', { class: 'go', text: '들어가기' });
+  const box = el('dialog', { class: 'ask', style: `background-image:url("${laceNote(theme)}")`, 'aria-label': l.name + ' 비밀번호', onclick: e => e.target === box && box.close(), onclose: () => box.remove() }, el('form', { onsubmit: async e => {
     e.preventDefault(); if (!l.lock.d) { m.textContent = '미리보기예요. 저장한 뒤에 열 수 있어요.'; return; }
     ok.disabled = true; m.textContent = '확인하는 중...';
     try { const u = await unlock(l.lock, input.value); if (/^(https?|mailto):/i.test(u)) { m.textContent = '열렸어요! 이동하는 중...'; location.href = u; } }
-    catch { m.textContent = '비밀번호가 달라요.'; input.select(); }
+    catch { m.textContent = '비밀번호가 달라요.'; input.select(); box.classList.remove('no'); void box.offsetWidth; box.classList.add('no'); }
     ok.disabled = false;
-  } }, el('h2', {}, l.name, key(l)), el('p', { text: '비밀번호를 알아야 들어갈 수 있어요.' }), input, m, el('div', { class: 'r' }, ok, el('button', { class: 'btn', type: 'button', text: '닫기', onclick: () => box.close() }))));
+  } }, el('h2', {}, l.name, key(l)), el('p', { class: 'sub', text: '비밀번호를 입력해주세요' }), input, m, ok), el('button', { class: 'x', type: 'button', 'aria-label': '닫기', onclick: () => box.close() }));
   document.body.append(box); box.showModal(); input.focus();
 }
 

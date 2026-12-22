@@ -40,14 +40,14 @@ async function unlock({ s, i, d, n }, pw) {
   return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: B(i) }, aes, B(d)));
 }
 function ask(l) {
-  const input = el('input', { type: 'password', required: '', 'aria-label': '비밀번호', placeholder: '비밀번호', autocomplete: 'off' }), m = el('p', { class: 'msg', role: 'alert' }), ok = el('button', { class: 'btn', text: '들어가기' });
-  const box = el('dialog', { class: 'ask', 'aria-label': l.name + ' 비밀번호', onclose: () => box.remove() }, el('form', { onsubmit: async e => {
+  const input = el('input', { type: 'password', required: '', 'aria-label': '비밀번호', placeholder: '비밀번호', autocomplete: 'off' }), m = el('p', { class: 'msg', role: 'alert' }), ok = el('button', { class: 'go', text: '들어가기' });
+  const box = el('dialog', { class: 'ask', style: `background-image:url("${laceNote(theme)}")`, 'aria-label': l.name + ' 비밀번호', onclick: e => e.target === box && box.close(), onclose: () => box.remove() }, el('form', { onsubmit: async e => {
     e.preventDefault(); if (!l.lock.d) { m.textContent = '미리보기예요. 저장한 뒤에 열 수 있어요.'; return; }
     ok.disabled = true; m.textContent = '확인하는 중...';
     try { const u = await unlock(l.lock, input.value); if (/^(https?|mailto):/i.test(u)) { m.textContent = '열렸어요! 이동하는 중...'; location.href = u; } }
-    catch { m.textContent = '비밀번호가 달라요.'; input.select(); }
+    catch { m.textContent = '비밀번호가 달라요.'; input.select(); box.classList.remove('no'); void box.offsetWidth; box.classList.add('no'); }
     ok.disabled = false;
-  } }, el('h2', {}, l.name, key(l)), el('p', { text: '비밀번호를 알아야 들어갈 수 있어요.' }), input, m, el('div', { class: 'r' }, ok, el('button', { class: 'btn', type: 'button', text: '닫기', onclick: () => box.close() }))));
+  } }, el('h2', {}, l.name, key(l)), el('p', { class: 'sub', text: '비밀번호를 입력해주세요' }), input, m, ok), el('button', { class: 'x', type: 'button', 'aria-label': '닫기', onclick: () => box.close() }));
   document.body.append(box); box.showModal(); input.focus();
 }
 
