@@ -84,23 +84,23 @@ window.SITE = {
     },
     {
       "label": "생일",
-      "value": "[생일]"
+      "value": "12월 14일 사수자리"
     },
     {
       "label": "혈액형",
-      "value": "[혈액형]"
+      "value": "PONGCHU 형"
     },
     {
       "label": "좋아하는 것",
-      "value": "[좋아하는 것]"
+      "value": "유디니"
     },
     {
       "label": "싫어하는 것",
-      "value": "[싫어하는 것]"
+      "value": "유디니가 싫어하는 건 나도 싫어"
     },
     {
       "label": "한마디",
-      "value": "[나를 소개하는 한마디]"
+      "value": "쭌쭌!"
     }
   ],
   "bgm": {
