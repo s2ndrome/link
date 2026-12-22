@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>☆ 쭌식이의 링크모아 ☆</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="picker" id="picker" aria-label="시안 고르기"></nav>
+<div class="site">
+  <header class="head">
+    <a class="logo" href="#home" aria-label="홈으로"><img id="logo" alt="쭌식이의 링크모아"></a>
+    <img class="gif bf1" src="assets/gif/butterfly-purple.gif" alt=""><img class="gif bf2" src="assets/gif/butterfly-blue.gif" alt="">
+    <img class="gif tw1" src="assets/gif/twinkle.gif" alt=""><img class="gif tw2" src="assets/gif/twinkle-pink.gif" alt=""><img class="gif tw3" src="assets/gif/twinkle.gif" alt="">
+    <p class="count"><span>TODAY <b id="today">0</b></span><span>TOTAL <b id="total">0</b></span></p>
+  </header>
+  <nav class="menu" id="menu" aria-label="메뉴"></nav>
+  <div class="cols">
+    <aside class="side">
+      <section class="box"><h2>오늘의 기분</h2><div class="in mini"><img class="pic" data-doll alt="캐릭터"><p id="moodline"></p></div></section>
+      <section class="box"><h2>BGM</h2><div class="in"><p class="lcd"><span id="bgmtitle"></span></p><button class="btn" id="bgm" aria-pressed="false">♪ BGM OFF</button></div></section>
+      <section class="box"><h2>달력</h2><div class="in cal" id="cal"></div></section>
+      <section class="box"><h2>놀러가기</h2><div class="in ban" id="ban"></div></section>
+    </aside>
+    <main id="main" tabindex="-1"></main>
+    <aside class="side">
+      <section class="box"><h2>새 글</h2><div class="in"><ul class="recent" id="recent"></ul></div></section>
+      <section class="box"><h2>한마디</h2><div class="in"><ul class="recent" id="recentg"></ul></div></section>
+      <section class="box"><h2>혈액형별 오늘 운세</h2><div class="in"><div class="blood" id="blood"></div><p class="fort" id="fort" aria-live="polite">혈액형을 눌러보세요!</p></div></section>
+      <section class="box"><h2>스티커북</h2><div class="in stk"><img src="assets/stickers/ribbon.png" alt=""><img src="assets/stickers/rose.png" alt=""><img src="assets/stickers/gem.png" alt=""><img src="assets/stickers/wings.png" alt=""><img src="assets/stickers/bell.png" alt=""><img src="assets/stickers/heart.png" alt=""><img src="assets/stickers/tulip.png" alt=""><img src="assets/stickers/cloud.png" alt=""></div></section>
+    </aside>
+  </div>
+  <footer class="foot">
+    <img class="gif" src="assets/gif/heart.gif" alt=""><img class="gif" src="assets/gif/heart.gif" alt=""><img class="gif" src="assets/gif/heart.gif" alt="">
+    <p>놀러와 주셔서 고마워요! 또 오세요~</p>
+    <p class="copy">COPYRIGHT(C) 2026 쭌식이의 링크모아 ALL RIGHTS RESERVED.</p>
+  </footer>
+</div>
+<dialog id="zoom"><form method="dialog"><img id="zoomimg" alt=""><p id="zoomcap"></p><button class="btn">닫기</button></form></dialog>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
