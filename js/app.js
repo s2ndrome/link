@@ -41,9 +41,8 @@ const save = (kind, f) => {
 };
 const VIEW = {
   home: () => { const lace = S.themes[theme].kind === 'lace'; return el('div', { class: 'letter' }, el('div', { class: 'paper' },
-    el('h1', {}, img(`assets/themes/${theme}/title.png`, TITLE_W[theme], S.themes[theme].title)),
+    lace ? el('h1', { class: 'sr', text: S.siteName }) : el('h1', {}, img(`assets/themes/${theme}/title.png`, TITLE_W[theme], S.themes[theme].title)),
     el('ol', { class: 'list' }, ...S.links.map((l, i) => el('li', {}, el('a', { href: l.url, target: '_blank', rel: 'noopener' }, el('span', { class: 'n' }, mark(i)), el('span', { class: 't', text: l.name }), el('span', { class: 'd', text: l.desc }))))),
-    ...(lace ? ['c1', 'c2'].map(c => el('img', { class: 'clv tint ' + c, src: A('assets/stickers/my-clover.png'), alt: '' })) : []),
     el('div', { class: 'doll' }, el('img', { src: doll(), alt: '내 캐릭터' })))); },
   profile: () => card('profile', '프로필', el('div', { class: 'pf' }, el('img', { src: doll(), alt: '내 캐릭터' }), el('dl', {}, ...S.profile.map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: v })))))),
   diary: () => card('diary', '다이어리',
