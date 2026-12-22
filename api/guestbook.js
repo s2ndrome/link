@@ -68,6 +68,52 @@ async function change(fn, message) {
 
 function hash(pw, salt) { return crypto.scryptSync(String(pw), salt, 32).toString('hex'); }
 
+/* ---------- 방문 기록 (주인만 봄) ----------
+   방명록을 쓴 사람은 그 글에 meta 로, 구경만 한 사람은 visitors 브랜치의 visits.json 에 적음.
+   비공개 저장소일 때만 적고, 방문 기록은 30일이 지나면 지움. 커밋을 쌓지 않고 매번 새로 써서 옛 기록이 이력에 남지 않게 함 */
+const VB = 'visitors', VFILE = 'visits.json', DAY = 864e5, KEEP = 30 * DAY, MAX_VISITS = 500;
+let priv;
+async function isPrivate() {
+  if (priv === undefined) { const r = await gh(`/repos/${repo()}`); if (!r.ok) return false; priv = (await r.json()).private === true; }
+  return priv;
+}
+function device(ua) {
+  const has = re => re.test(ua), num = re => (ua.match(re) || [])[1];
+  const model = (ua.match(/Android [\d.]+; (?:[a-z]{2}[-_][a-z]{2}; )?([^;)]+?)(?: Build|\)|;)/i) || [])[1];
+  const os = has(/iPhone/) ? '아이폰' : has(/iPad/) ? '아이패드' : has(/Android/) ? (has(/Mobile/) ? '안드로이드 폰' : '안드로이드 태블릿') + (model && model !== 'K' ? ` (${model.slice(0, 30)})` : '') : has(/Windows/) ? '윈도우 PC' : has(/Macintosh/) ? '맥' : has(/CrOS/) ? '크롬북' : has(/Linux/) ? '리눅스 PC' : '알 수 없는 기기';
+  const app = has(/KAKAOTALK/i) ? '카카오톡' : has(/Instagram/) ? '인스타그램' : has(/NAVER\(/) ? '네이버 앱' : has(/Twitter/) ? 'X(트위터)' : has(/FBAN|FBAV/) ? '페이스북' : has(/SamsungBrowser/) ? '삼성 인터넷' : has(/Whale\//) ? '웨일' : has(/Edg(e|A|iOS)?\//) ? '엣지' : has(/OPR\//) ? '오페라' : has(/Firefox|FxiOS/) ? '파이어폭스' : has(/Chrome|CriOS/) ? '크롬' : has(/Safari/) ? '사파리' : '';
+  return [os, app].filter(Boolean).join(' · ');
+}
+const bot = ua => !ua || /bot|crawl|spider|slurp|headless|preview|scrap|curl|wget|python|facebookexternalhit/i.test(ua);
+function who(req) {
+  const h = k => String(req.headers[k] || ''), un = v => { try { return decodeURIComponent(v); } catch (e) { return v; } };
+  return { ip: (h('x-real-ip') || h('x-forwarded-for').split(',')[0]).trim().slice(0, 45), country: h('x-vercel-ip-country').slice(0, 2), region: h('x-vercel-ip-country-region').slice(0, 3), city: un(h('x-vercel-ip-city')).slice(0, 60), device: device(h('user-agent').slice(0, 600)) };
+}
+async function loadVisits() {
+  const r = await gh(`/repos/${repo()}/git/ref/heads/${VB}`, { cache: 'no-store' });
+  if (r.status === 404 || r.status === 409) return { list: [], head: null };
+  if (!r.ok) throw new Error('visits ' + r.status);
+  const head = (await r.json()).object.sha, f = await gh(`/repos/${repo()}/contents/${VFILE}?ref=${head}`, { cache: 'no-store' });
+  if (!f.ok) throw new Error('visits read ' + f.status);
+  const old = Date.now() - KEEP;
+  return { head, list: JSON.parse(Buffer.from((await f.json()).content, 'base64').toString('utf8') || '[]').filter(v => Date.parse(v.date) > old) };
+}
+async function saveVisits(list, head) {
+  const post = async (path, body, method = 'POST') => { const r = await gh(`/repos/${repo()}/git/${path}`, { method, body: JSON.stringify(body) }); if (!r.ok) throw new Error(`visits ${path} ${r.status}`); return r.json(); };
+  const tree = await post('trees', { tree: [{ path: VFILE, mode: '100644', type: 'blob', content: JSON.stringify(list) }] });
+  const c = await post('commits', { message: 'Visits', tree: tree.sha, parents: [] });
+  if (!head) return post('refs', { ref: 'refs/heads/' + VB, sha: c.sha });
+  return post('refs/heads/' + VB, { sha: c.sha, force: true }, 'PATCH');
+}
+async function visit(req) {
+  if (bot(String(req.headers['user-agent'] || '')) || !(await isPrivate())) return;
+  const me = who(req); if (!me.ip) return;
+  const { list, head } = await loadVisits(), now = new Date(), i = list.findIndex(v => v.ip === me.ip && v.device === me.device), was = i >= 0 ? list.splice(i, 1)[0] : null;
+  if (was && now - Date.parse(was.date) < 6e5) return;               // 10분 안에 또 오면 한 번으로 침
+  list.unshift({ ...me, date: now.toISOString(), count: (was ? was.count : 0) + 1 });
+  await saveVisits(list.slice(0, MAX_VISITS), head);
+}
+
 // 관리자 확인: 사이트 관리 메뉴에 쓰는 GitHub 토큰이 이 저장소에 쓸 수 있으면 주인이에요
 async function isOwner(req) {
   const t = String(req.headers['x-admin-token'] || '').trim();
@@ -83,7 +129,7 @@ async function isOwner(req) {
 // 화면에 보낼 모양: 비밀번호는 절대 안 보내고, 비밀글 내용은 주인에게만 보내요
 function view(e, owner) {
   const hidden = e.secret && !owner;
-  return { id: e.id, name: e.name, date: e.date, secret: !!e.secret, text: hidden ? null : e.text, reply: e.reply ? { date: e.reply.date, text: hidden ? null : e.reply.text } : null };
+  return { id: e.id, name: e.name, date: e.date, secret: !!e.secret, text: hidden ? null : e.text, reply: e.reply ? { date: e.reply.date, text: hidden ? null : e.reply.text } : null, ...(owner && { meta: e.meta || null }) };
 }
 
 async function readBody(req) {
@@ -116,11 +162,28 @@ module.exports = async function handler(req, res) {
   try {
     const owner = await isOwner(req);
     if (req.method === 'GET') {
+      if (/[?&]log=1/.test(req.url || '')) {
+        if (!owner) return res.status(403).json({ error: 'owner', message: '주인만 볼 수 있어요.' });
+        const [g, v] = await Promise.all([load(), loadVisits()]);
+        return res.status(200).json({ private: await isPrivate(), entries: g.list.map(e => view(e, true)), visits: v.list });
+      }
       const { list } = await load();
       return res.status(200).json({ owner, entries: list.map(e => view(e, owner)) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
     const b = await readBody(req);
+
+    if (b.action === 'visit') {
+      if (!owner) await visit(req).catch(e => console.error('visit', e.message)); // 기록이 안 돼도 손님 화면에는 영향 없게
+      return res.status(200).json({ ok: true });
+    }
+
+    if (b.action === 'clearlog') {
+      if (!owner) return res.status(403).json({ error: 'owner', message: '주인만 지울 수 있어요.' });
+      const { head } = await loadVisits(); if (head) await saveVisits([], head);
+      const { list } = await load(); if (list.some(e => e.meta)) await change(l => { l.forEach(e => { delete e.meta; }); }, 'Guestbook: clear records');
+      return res.status(200).json({ ok: true });
+    }
 
     if (b.action === 'add') {
       if (b.website) return res.status(200).json({ ok: true }); // 스팸 봇이 채우는 숨은 칸
@@ -132,6 +195,7 @@ module.exports = async function handler(req, res) {
       await ensureBranch();
       const salt = crypto.randomBytes(8).toString('hex');
       const entry = { id: Date.now().toString(36) + crypto.randomBytes(3).toString('hex'), name, text, secret: !!b.secret, date: new Date().toISOString(), salt, pw: hash(pw, salt), reply: null };
+      if (await isPrivate()) entry.meta = who(req);
       await change(list => { list.unshift(entry); }, 'Guestbook: new message');
       return res.status(200).json({ ok: true });
     }

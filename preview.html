@@ -604,6 +604,8 @@ async function gb(data) {
   let r, d; try { r = await fetch(GB_API, { method: data ? 'POST' : 'GET', headers: h, body: data && JSON.stringify(data), cache: 'no-store' }); d = await r.json(); } catch { throw new Error('방명록에 연결하지 못했어요. 잠시 뒤에 다시 해주세요.'); }
   if (!r.ok) throw new Error(d.message || '잠시 뒤에 다시 해주세요.'); return d;
 }
+/* 방문 기록: 탭마다 한 번. 관리자 미리보기와 주인은 빼고 */
+try { if (window.top === window && !localStorage.getItem('s2_token') && !sessionStorage.getItem('s2_token') && !sessionStorage.s2v) { sessionStorage.s2v = 1; gb({ action: 'visit' }).catch(() => {}); } } catch {}
 async function loadGB() { try { const d = await gb(); GB = { state: 'ok', list: d.entries, owner: d.owner }; } catch (e) { GB = { state: 'err', list: [], owner: false, msg: e.message }; } words(); if (page()[0] === 'guestbook') entries(); }
 /* 버튼을 눌러 서버에 보내고, 실패하면 이유를 보여줌 */
 const send = async (f, data, done) => { const b = f.querySelector('.btn'), m = f.querySelector('.msg'); b.disabled = true; m.textContent = '보내는 중...'; try { await gb(data); m.textContent = ''; done?.(); await loadGB(); } catch (e) { m.textContent = e.message; } b.disabled = false; };

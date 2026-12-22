@@ -237,6 +237,30 @@ const TABS = {
     el('h2', { text: '위젯' }), ...D.widgets.map(w => el('div', { class: 'card' + (w.show === false ? ' off' : '') }, el('div', { class: 'two' }, input(w, 'title', '제목', { maxlength: 20 }), input(w, 'tab', '휴대폰 버튼 이름', { maxlength: 6 })), check(w, 'show', '보이기'))),
     el('h2', { text: '운세 문구' }), el('p', { class: 'hint', text: '혈액형을 누르면 이 중 하나가 무작위로 나와요. 한 줄에 하나씩 적어요.' }), el('textarea', { style: 'height:180px;padding:12px', 'aria-label': '운세 문구', oninput: e => { D.fortunes = e.target.value.split('\n').map(s => s.trim()).filter(Boolean); touch(); } }, D.fortunes.join('\n'))]],
 };
+/* ---------- 방문 기록: 서버가 주인 토큰을 확인하고 보내줌. 저장 버튼과는 상관없음 ---------- */
+let LOG = null;                                                       // null: 안 불러옴, {err}, {entries, visits, private}
+const KR = { 11: '서울', 26: '부산', 27: '대구', 28: '인천', 29: '광주', 30: '대전', 31: '울산', 41: '경기', 42: '강원', 43: '충북', 44: '충남', 45: '전북', 46: '전남', 47: '경북', 48: '경남', 49: '제주', 50: '세종', 51: '강원', 52: '전북' };
+const place = m => { let c = m.country; try { c = c && new Intl.DisplayNames(['ko'], { type: 'region' }).of(c); } catch {} const r = m.country === 'KR' ? KR[m.region] : ''; return [c, r, m.city].filter((x, i, a) => x && a.indexOf(x) === i).join(' ') || '알 수 없음'; };
+const logApi = async (q, body) => {
+  if (!D.guestbookApi) throw new Error('기본 탭의 방명록 서버 주소가 비어 있어요.');
+  let r, d; try { r = await fetch(D.guestbookApi + q, { method: body ? 'POST' : 'GET', cache: 'no-store', headers: { 'x-admin-token': token }, body: body && JSON.stringify(body) }); d = await r.json(); } catch { throw new Error('방명록 서버에 연결하지 못했어요. 잠시 뒤에 다시 해주세요.'); }
+  if (!r.ok) throw new Error(d.message || '잠시 뒤에 다시 해주세요.'); return d;
+};
+async function getLog() { LOG = { wait: true }; if (tab === 'log') draw(); try { LOG = await logApi('?log=1'); if (!LOG.visits) LOG = { err: '서버가 아직 새 버전이 아니에요. 1분 뒤에 다시 불러와 주세요.' }; } catch (e) { LOG = { err: e.message }; } if (tab === 'log') draw(); }
+const when = d => new Date(d).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const facts = m => el('dl', { class: 'facts' }, ...[['IP', m.ip], ['지역', place(m)], ['기기', m.device]].map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: v || '알 수 없음' }))));
+TABS.log = ['방문 기록', () => {
+  if (!LOG) { getLog(); return []; }
+  const again = el('button', { class: 'sub sm', type: 'button', text: '새로고침', onclick: getLog });
+  if (LOG.wait) return [el('p', { class: 'hint', text: '불러오는 중이에요...' })];
+  if (LOG.err) return [el('p', { class: 'status error', text: LOG.err }), again];
+  const g = LOG.entries, v = LOG.visits;
+  return [el('p', { class: 'hint', text: '나만 볼 수 있어요. 지역은 IP로 짐작한 것이라 실제와 다를 수 있고, 집 주소 같은 정확한 주소는 알 수 없어요. 내가 로그인한 브라우저는 방문자에 안 들어가요.' }),
+    LOG.private ? null : el('p', { class: 'status error', text: '방명록 저장소가 공개로 되어 있어서 기록하지 않고 있어요. GitHub에서 그 저장소를 비공개로 바꿔주세요.' }), again,
+    el('h2', { text: `방명록 쓴 사람 ${g.length}명` }), ...(g.length ? g.map(e => el('div', { class: 'card' }, el('div', { class: 'acts' }, el('b', { text: e.name + (e.secret ? ' 🔒' : '') }), el('time', { text: when(e.date) })), el('p', { class: 'said', text: e.text }), e.meta ? facts(e.meta) : el('p', { class: 'hint', text: '이 기능이 생기기 전에 쓴 글이라 기록이 없어요.' }))) : [el('p', { class: 'hint', text: '아직 글이 없어요.' })]),
+    el('h2', { text: `방문자 ${v.length}명` }), el('p', { class: 'hint', text: '최근 30일, 최대 500명까지 보여요. 같은 IP와 기기는 한 사람으로 묶어요.' }), ...(v.length ? v.map(x => el('div', { class: 'card' }, el('div', { class: 'acts' }, el('b', { text: when(x.date) }), el('span', { text: `${x.count}번 방문` })), facts(x))) : [el('p', { class: 'hint', text: '아직 기록이 없어요.' })]),
+    g.some(e => e.meta) || v.length ? el('button', { class: 'del', type: 'button', text: '접속 기록 모두 지우기', onclick: async e => { const b = e.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '정말 지우기 (방명록 글은 남아요)'; return; } b.disabled = true; try { await logApi('', { action: 'clearlog' }); await getLog(); } catch (x) { msg(x.message, 'error'); b.disabled = false; } } }) : null];
+}];
 function draw() {
   $('#nav').replaceChildren(...Object.entries(TABS).map(([k, [t]]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(k === tab), text: t, onclick: () => { tab = k; draw(); } })));
   $('#panel').replaceChildren(...TABS[tab][1]().filter(Boolean)); bar();
