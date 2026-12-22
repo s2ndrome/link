@@ -230,13 +230,14 @@ dialog.ask::backdrop{background:rgb(150 190 220/.6);opacity:1}[data-skin=lacepin
 /* 휴대폰 메뉴: 작게 한 줄로. 글씨 크기(--mf)는 app.js 의 fitMenu 가 칸에 맞춰 정함 */
 @media(max-width:560px){.menu.menu{flex-wrap:nowrap;gap:3px;padding-top:7px;padding-bottom:31px}.menu.menu a{flex:0 1 auto;height:32px;gap:2px;border-width:4px 5px;border-image-width:9px;font-size:var(--mf,12px);line-height:1}.menu.menu img{width:1.35em;height:1.35em;margin:0;flex:none}.menu.menu.tiny img{display:none}.menu.menu.wrap{flex-wrap:wrap}}
 /* ---------- 프로필: 레이스 액자 + 메모지, 즐겨찾기: 레이스 창 + 링크 카드 ---------- */
-.pf.pf{grid-template-columns:250px minmax(0,1fr);gap:16px}.pf .laced{padding:8px 4px;background:radial-gradient(#fff 2px,transparent 2.5px) 0 0/16px 16px padding-box,var(--mid) padding-box}.pf .laced img{display:block;width:100%;max-height:400px;object-fit:contain;image-rendering:auto}
+.pf.pf{grid-template-columns:minmax(0,1fr);gap:14px}/* 크기를 레이스 무늬 한 칸의 배수로 맞춰야 이음매가 안 보임 */.pf .laced.laced{box-sizing:border-box;width:288px;height:408px;padding:0;margin:auto}.pf .laced img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:auto}.pf .laced.own img{object-fit:cover;object-position:50% 4%}.pf .laced.crop>span{height:100%}.pf .laced[data-shape=sq]{width:328px;height:328px}.pf .laced[data-shape=wide]{width:408px;height:328px}
 .pf dl{gap:0;margin:0;border:2px solid var(--ln);background:#fff;clip-path:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px))}.pf dl div{display:grid;grid-template-columns:104px minmax(0,1fr);border:0;padding:0;background:none}.pf dl div+div{border-top:2px dashed var(--mid)}
 .pf dt{display:flex;align-items:center;justify-content:center;padding:8px 6px;background:var(--gi);line-height:16px}.pf dt span{background:#fff;padding:1px 6px;color:var(--ink);text-align:center}.pf dd{margin:0;padding:10px 14px;align-self:center;font:20px/26px Hand;overflow-wrap:anywhere}
 .fav.fav{grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px;padding:14px}.fav.fav a{gap:12px;padding:0 10px 0 0;min-height:62px;border:2px solid var(--ln);background:#fff;clip-path:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px))}.fav a>i{align-self:stretch;flex:none;width:60px;display:grid;place-items:center;background:var(--gi);border-right:2px dashed var(--ln)}.fav a>i img{width:40px;height:auto}
 .fav a>span{padding:8px 0}.fav b{color:var(--ink);line-height:22px;overflow-wrap:anywhere}.fav span span{background:none;font-size:12px;line-height:17px;display:block;overflow-wrap:anywhere}.fav.fav a:is(:hover,:focus-visible){border-color:var(--sub);background:var(--pale)}.fav a:hover b{color:var(--hot)}.fav a:hover i img{animation:hop .4s steps(2) infinite}
-@media(max-width:560px){.pf.pf{grid-template-columns:1fr}.pf .laced{width:220px;margin:auto}.pf .laced img{max-height:230px}.pf dl div{grid-template-columns:92px minmax(0,1fr)}.pf dd{padding:8px 12px}.fav.fav{padding:12px 10px}}
+@media(max-width:560px){.pf .laced.laced{width:244px;height:364px}.pf .laced[data-shape=sq]{width:244px;height:244px}.pf .laced[data-shape=wide]{width:min(284px,100%);height:224px}.pf dl div{grid-template-columns:92px minmax(0,1fr)}.pf dd{padding:8px 12px}.fav.fav{padding:12px 10px}}
 @media(prefers-reduced-motion:reduce){.fav a:hover i img{animation:none}}
+@media(max-width:350px){.pf .laced[data-shape=wide]{width:244px;height:194px}}
 </style>
 </head>
 <body>
@@ -565,6 +566,12 @@ const doll = () => A(S.character || 'assets/character/my.webp');
 
 /* 관리자에서 정한 캐릭터 크기(s)와 위치(x: 안쪽으로, y: 위로. em 이라 화면 크기에 맞춰 같이 줄어듦) */
 const pose = c => c ? { style: `width:28em;transform-origin:50% 100%;transform:translate(${(S.characterSide === 'left' ? 1 : -1) * (+c.x || 0)}em,${-(+c.y || 0)}em) scale(${+c.s || 1})` } : {};
+/* 관리자에서 자른 만큼만 보여줌 (c 의 x, y, w, h 는 사진에서 보이는 부분의 비율, r 은 틀 모양) */
+const cropped = (i, c, ratio) => { const box = el('span', ratio ? { style: `aspect-ratio:${+c.r}` } : {}, i); i.style.cssText = `width:${100 / c.w}%;height:${100 / c.h}%;left:${-100 * c.x / c.w}%;top:${-100 * c.y / c.h}%`; return box; };
+const cropOk = c => c && c.w > 0 && c.h > 0 && c.r > 0;
+/* 프로필 사진 액자. 따로 안 넣었으면 메인 캐릭터 전신 */
+const photo = () => { const own = S.profilePic, c = own && cropOk(S.profileCrop) ? S.profileCrop : null, i = el('img', { src: own ? A(own) : doll(), alt: '프로필 사진' });
+  return el('div', { class: 'laced' + (own ? ' own' : '') + (c ? ' crop' : ''), 'data-shape': !c || c.r < .9 ? 'tall' : c.r < 1.2 ? 'sq' : 'wide' }, c ? cropped(i, c) : i); };
 const card = (icon, title, ...c) => el('section', { class: 'card' }, el('div', { class: 'pad' }, el('h1', { class: 'ttl' }, img(`assets/icons/${icon}.png`), title, img(`assets/icons/${icon}.png`)), ...c));
 const field = (label, input) => el('label', {}, label, input);
 
@@ -623,7 +630,7 @@ const VIEW = {
       el('ol', { class: 'list' }, ...LINKS.map((l, i) => el('li', nar(i) ? { class: 'nar' } : {}, el('a', to(l), el('span', { class: 'n' }, el('b', { class: 'num', text: i + 1 + '.' })), el('span', { class: 't' }, l.name, key(l)), el('span', { class: 'd', text: l.desc }))))),
       el('div', { class: 'doll', ...pose(S.charPose) }, el('img', { ...(LIVE && doll().startsWith(LIVE) ? { crossorigin: 'anonymous' } : {}), src: doll(), alt: '내 캐릭터' })))); },
   widget: () => VIEW.home(),                                          // 모바일 전용: 위젯 칸은 css 에서 보여줌
-  profile: () => card('profile', '프로필', el('div', { class: 'pf' }, el('div', { class: 'laced' }, el('img', { src: doll(), alt: '내 캐릭터' })), el('dl', {}, ...S.profile.map(({ label: k, value: v }) => el('div', {}, el('dt', {}, el('span', { text: k })), el('dd', { text: v })))))),
+  profile: () => card('profile', '프로필', el('div', { class: 'pf' }, photo(), el('dl', {}, ...S.profile.map(({ label: k, value: v }) => el('div', {}, el('dt', {}, el('span', { text: k })), el('dd', { text: v })))))),
   guestbook: () => card('guest', '방명록',
     el('form', { class: 'write', onsubmit: e => { e.preventDefault(); const f = e.target, v = k => f.elements[k].value; send(f, { action: 'add', name: v('name'), password: v('password'), text: v('body'), secret: f.elements.secret.checked, website: v('website') }, () => { f.reset(); store.set('draft-guestbook', {}); }); } },
       el('div', { class: 'r' }, field('이름', el('input', { name: 'name', required: '', maxlength: 16, placeholder: '누구세요?' })), field('비밀번호', el('input', { type: 'password', name: 'password', required: '', placeholder: '지울 때 써요', minlength: 4, maxlength: 50, autocomplete: 'new-password' }))),
@@ -686,9 +693,8 @@ function draw() {
   const f = $('.write'), key = 'draft-' + p;                       // 쓰다 만 글 되살리기
   if (f) { for (const k of ['name', 'body']) f.elements[k].value = store.get(key, {})[k] || ''; f.oninput = () => store.set(key, { name: f.elements.name.value, body: f.elements.body.value }); }   // 비밀번호는 저장하지 않음
   document.querySelectorAll('[data-doll]').forEach(i => { i.src = S.characterFace ? A(S.characterFace) : doll();
-    const c = S.characterFace && S.faceCrop; if (!c || !(c.w > 0 && c.h > 0 && c.r > 0)) return;      // 관리자에서 정한 만큼만 보여줌 (x, y, w, h 는 사진에서 보이는 부분의 비율)
-    const box = el('span', { style: `aspect-ratio:${+c.r}` }); i.className = ''; i.removeAttribute('data-doll'); i.style.cssText = `width:${100 / c.w}%;height:${100 / c.h}%;left:${-100 * c.x / c.w}%;top:${-100 * c.y / c.h}%`;
-    i.replaceWith(el('span', { class: 'pic crop' }, box)); box.append(i); });
+    const c = S.characterFace && S.faceCrop; if (!cropOk(c)) return;
+    const hold = el('span', { class: 'pic crop' }); i.replaceWith(hold); i.className = ''; i.removeAttribute('data-doll'); hold.append(cropped(i, c, true)); });
   document.querySelectorAll('#menu a').forEach(a => a.dataset.p === p ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('#moodline').textContent = S.mood;
   if (p === 'guestbook') entries();
