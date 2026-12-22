@@ -122,7 +122,7 @@ window.SITE = {
     "tune": "candy",
     "auto": true,
     "src": "",
-    "title": ""
+    "title": "안녕 이거 내 쭌모쮜야 "
   },
   "fortunes": [
     "반가운 연락이 와요!",
