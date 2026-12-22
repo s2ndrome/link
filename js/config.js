@@ -86,6 +86,13 @@ window.SITE = {
         "n": 600000,
         "d": "PlEXTeB2mC2/c7GYrC9fnYegy1g5n0Acxq5cVDTo+PNpBe+CoojC3/56gGw3nIb/juMxsnNFWcl++emVpg=="
       }
+    },
+    {
+      "name": "?!",
+      "desc": "어마어마한 곳",
+      "url": "https://xn--hy1bp1el5l.com/",
+      "show": true,
+      "banner": false
     }
   ],
   "character": "assets/character/my.webp",
