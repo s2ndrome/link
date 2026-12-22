@@ -96,7 +96,7 @@ window.SITE = {
     }
   ],
   "character": "assets/character/my.webp",
-  "characterFace": "assets/character/my-face.webp",
+  "characterFace": "assets/upload/face-mxy9l4mel.webp",
   "characterSide": "right",
   "mood": "오늘은 설렘 모드",
   "profile": [
@@ -190,5 +190,15 @@ window.SITE = {
   "github": {
     "repo": "link",
     "branch": "main"
+  },
+  "banners": [],
+  "bannerCols": "1",
+  "myBanner": "",
+  "faceCrop": {
+    "x": 0.2802,
+    "y": 0.0174,
+    "w": 0.5435,
+    "h": 0.484,
+    "r": 0.7683
   }
 };
