@@ -1,17 +1,17 @@
 (() => {
-const $ = s => document.querySelector(s), G = window.SITE.github, REPO = `https://api.github.com/repos/${G.owner}/${G.repo}`, CFG = 'js/config.js', UP = 'assets/upload/';
+const $ = s => document.querySelector(s), G = window.SITE.github, GH = 'https://api.github.com', CFG = 'js/config.js', UP = 'assets/upload/';
 const el = (t, p = {}, ...c) => {
   const e = document.createElement(t);
   for (const [k, v] of Object.entries(p)) k.startsWith('on') ? e.addEventListener(k.slice(2), v) : k === 'text' ? e.textContent = v : v === true ? e.setAttribute(k, '') : v !== false && e.setAttribute(k, v);
   e.append(...c.filter(x => x != null)); return e;
 };
-let token = '', branch = '', baseSha = '', saved = '', D, tab = 'links', files = {}, busy = false, uid = 0;   // files: 아직 안 올린 파일 { 경로: {blob, url} }
+let owner = '', token = '', branch = '', baseSha = '', saved = '', D, tab = 'links', files = {}, busy = false, uid = 0;   // files: 아직 안 올린 파일 { 경로: {blob, url} }
 const str = () => JSON.stringify(D), dirty = () => D && str() !== saved;
 
 /* ---------- GitHub ---------- */
 const WHY = { 401: '토큰이 맞지 않거나 만료됐어요. 새 토큰을 넣어주세요.', 403: '이 토큰에는 저장 권한이 없어요. Contents를 Read and write로 바꿔주세요.', 404: '저장소를 찾지 못했어요. 토큰에서 이 저장소를 선택했는지 확인해 주세요.' };
-async function api(path, method = 'GET', body) {
-  let r; try { r = await fetch(REPO + path, { method, cache: 'no-store', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }, body: body && JSON.stringify(body) }); }
+async function api(path, method = 'GET', body, root = `${GH}/repos/${owner}/${G.repo}`) {
+  let r; try { r = await fetch(root + path, { method, cache: 'no-store', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }, body: body && JSON.stringify(body) }); }
   catch { throw new Error('GitHub에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'); }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(WHY[r.status] || `GitHub 오류 (${r.status}) ${d.message || ''}`), { status: r.status });
@@ -24,6 +24,7 @@ const print = d => '/* 홈페이지 내용. 관리자 페이지(/zzun/)에서 �
 const read = path => api(`/contents/${path}?ref=${encodeURIComponent(branch)}`);
 const FIRST = { tabTitle: '', favicon: 'assets/icons/favicon.png', cursorOn: 'on', cursor: 'assets/icons/cursor.png', cursorLink: '', cursorSize: '32', cursorSpot: 'corner', clickOn: 'on', clickPic: '' };
 async function load() {
+  owner = (await api('/user', 'GET', undefined, GH)).login;   // 저장소 주인 = 토큰 주인 (공개 파일에 아이디를 안 적으려고)
   const info = await api(''); if (info.permissions && !info.permissions.push) throw new Error(WHY[403]);
   branch = G.branch || info.default_branch;
   const f = await read(CFG); baseSha = f.sha; D = parse(text(f.content)); for (const [k, v] of Object.entries(FIRST)) D[k] ??= v; saved = str(); files = {};
@@ -178,7 +179,7 @@ async function enter(t, fresh) {
   catch (e) { if (e.status === 401) box.clear(); m.className = 'status error'; m.textContent = e.message; }
   $('#go').disabled = false;
 }
-$('#repo').textContent = `${G.owner}/${G.repo}`;
+$('#repo').textContent = G.repo;
 $('#loginform').onsubmit = e => { e.preventDefault(); enter($('#token').value.trim(), true); };
 $('#save').onclick = save;
 $('#undo').onclick = e => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = '정말 되돌리기'; setTimeout(() => { delete e.target.dataset.sure; e.target.textContent = '되돌리기'; }, 3000); return; } D = JSON.parse(saved); draw(); touch(); msg('마지막으로 저장한 내용으로 되돌렸어요.'); };

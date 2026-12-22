@@ -173,7 +173,6 @@ window.SITE = {
   "copyright": "COPYRIGHT(C) 2026 쭌식이의 링크모아 ALL RIGHTS RESERVED.",
   "guestbookApi": "https://link-ten-iota.vercel.app/api/guestbook",
   "github": {
-    "owner": "s2ndrome",
     "repo": "link",
     "branch": "main"
   }
