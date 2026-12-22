@@ -62,14 +62,14 @@ window.SITE = {
     },
     {
       "name": "4layout",
-      "desc": "한 줄 소개",
+      "desc": "읏쇼읏쇼 인스타",
       "url": "https://zzun.world/4layout/",
       "show": true,
       "banner": false
     },
     {
       "name": "widget",
-      "desc": "한 줄 소개",
+      "desc": "채팅의 위젯을 코드로 만들어보자~",
       "url": "https://zzun.world/widget/",
       "show": true,
       "banner": false
