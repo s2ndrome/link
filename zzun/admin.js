@@ -22,7 +22,7 @@ const text = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,
 const parse = t => JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
 const print = d => '/* 홈페이지 내용. 관리자 페이지(/zzun/)에서 저장하면 이 파일이 새로 써집니다. */\nwindow.SITE = ' + JSON.stringify(d, null, 2) + ';\n';
 const read = path => api(`/contents/${path}?ref=${encodeURIComponent(branch)}`);
-const FIRST = { tabTitle: '', favicon: 'assets/icons/favicon.png', cursorOn: 'on', cursor: 'assets/icons/cursor.png', cursorLink: '', cursorSize: '32', cursorSpot: 'corner', clickOn: 'on', clickPic: '', banners: [], bannerCols: '1', myBanner: '', profilePic: '' };
+const FIRST = { tabTitle: '', favicon: 'assets/icons/favicon.png', cursorOn: 'on', cursor: 'assets/icons/cursor.png', cursorLink: '', cursorSize: '32', cursorSpot: 'corner', clickOn: 'on', clickPic: '', banners: [], bannerCols: '1', myBanner: '', profilePic: '', charTaps: [], charBack: 'auto' };
 async function load() {
   owner = (await api('/user', 'GET', undefined, GH)).login;   // 저장소 주인 = 토큰 주인 (공개 파일에 아이디를 안 적으려고)
   const info = await api(''); if (info.permissions && !info.permissions.push) throw new Error(WHY[403]);
@@ -201,6 +201,9 @@ const poser = () => {
     el('div', { class: 'cropbox posebar' }, el('div', {}, el('label', {}, '크기', size)), el('button', { class: 'sub sm', type: 'button', text: '처음대로', onclick: () => { delete D.charPose; draw(); touch(); } })));
 };
 
+/* 눌렀을 때 나오는 사진의 크기 (100% 는 메인 캐릭터와 같은 키) */
+const sizer = t => { const id = 'f' + ++uid, n = el('small', { text: Math.round((+t.size || 1) * 100) + '%' }); return el('div', {}, el('label', { for: id }, '사진 크기', n), el('input', { id, type: 'range', min: .5, max: 1.5, step: .01, value: +t.size || 1, oninput: e => { t.size = +e.target.value; n.textContent = Math.round(t.size * 100) + '%'; touch(); } })); };
+
 /* ---------- 탭 ---------- */
 const TABS = {
   links: ['링크', () => [el('h2', { text: `링크 ${D.links.length}개` }), el('p', { class: 'hint', text: '홈 화면에 이 순서대로 나와요. 아래쪽 4개는 캐릭터 옆이라 소개를 짧게 적는 게 예뻐요.' }),
@@ -230,6 +233,9 @@ const TABS = {
     input(D, 'footer', '맨 아래 인사말', { maxlength: 80 }), input(D, 'copyright', '맨 아래 저작권 글자', { maxlength: 100 }),
     el('h2', { text: '서버' }), input(D, 'guestbookApi', '방명록 서버 주소', { type: 'url', placeholder: 'https://내프로젝트.vercel.app', small: '방명록과 바로 보이기 기능이 쓰는 주소예요. 바꾸지 않아도 돼요.' })]],
   char: ['캐릭터', () => [photo(D, 'character', '메인 캐릭터', '홈 화면과 프로필에 나와요. 배경이 투명한 전신 그림이 좋아요.', 'char', 1600, 'assets/character/my.webp'), pick(D, 'characterSide', '캐릭터 위치', [['right', '오른쪽'], ['left', '왼쪽']]), poser(),
+    el('h2', { text: '캐릭터를 누르면' }), el('p', { class: 'hint', text: '누를 때마다 위에서부터 차례로 하나씩 나와요. 사진만, 말풍선만 넣어도 돼요. 하나도 없으면 눌러도 그대로예요.' }),
+    ...D.charTaps.map((t, i) => el('div', { class: 'card' }, acts(D.charTaps, i, `${i + 1}번째로 눌렀을 때`), photo(t, 'img', '바뀔 사진', '비워두면 메인 캐릭터 그대로예요. 배경이 투명한 그림이 좋아요.', 'char', 1600), t.img ? sizer(t) : null, input(t, 'text', '말풍선', { maxlength: 80, small: '비워두면 말풍선은 안 나와요.' }))),
+    plus(D.charTaps, () => ({ img: '', text: '', size: 1 }), '하나 더 넣기'), D.charTaps.length ? pick(D, 'charBack', '바뀐 다음에는', [['auto', '4초 뒤에 원래 사진으로 돌아오기'], ['stay', '다음에 누를 때까지 그대로 있기']]) : null,
     el('h2', { text: '오늘의 기분' }), photo(D, 'characterFace', "'오늘의 기분' 얼굴 사진", '넣은 다음 아래에서 자르고 옮길 수 있어요.', 'face', 1400, 'assets/character/my-face.webp'), cropper('characterFace', '0.7683'), input(D, 'mood', '오늘의 기분 글', { maxlength: 40 })]],
   profile: ['프로필', () => [photo(D, 'profilePic', '프로필 사진', '프로필 화면의 레이스 액자에 들어가요. 비워두면 메인 캐릭터가 나와요.', 'prof', 1400), D.profilePic ? cropper('profilePic', '0.625') : null, el('h2', { text: '프로필 칸' }), ...D.profile.map((r, i) => el('div', { class: 'card' }, acts(D.profile, i, r.label || '새 칸'), el('div', { class: 'two' }, input(r, 'label', '칸 이름', { maxlength: 20 }), input(r, 'value', '내용', { maxlength: 200 })))), plus(D.profile, () => ({ label: '', value: '' }), '칸 추가')]],
   stk: ['스티커북', () => { const take = fs => tryAdd(async () => { for (const f of fs) D.stickers.push(await addImage(f, 'stk', 400)); });

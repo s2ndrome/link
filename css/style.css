@@ -236,3 +236,8 @@ dialog.ask::backdrop{background:rgb(150 190 220/.6);opacity:1}[data-skin=lacepin
 @media(max-width:350px){.pf .laced[data-shape=wide]{width:244px;height:194px}}
 
 .tube{position:fixed;left:0;bottom:0;width:200px;height:200px;border:0;opacity:0;pointer-events:none;z-index:-1}  /* 화면은 숨기고 노래만 (display:none 이면 소리도 안 나와요) */
+/* 메인 캐릭터를 눌렀을 때 */
+.ondoll{cursor:pointer}.ondoll .list a{pointer-events:none}.doll img:focus-visible{outline:2px dashed var(--ln);outline-offset:4px}
+.say{position:absolute;z-index:3;margin:0;padding:17px 24px;width:max-content;min-width:92px;max-width:min(270px,74%);color:var(--ink);font-size:15px;line-height:1.4;text-align:center;word-break:keep-all;overflow-wrap:anywhere;pointer-events:none;animation:say .22s}
+.say span{position:relative}.say svg{position:absolute;left:0;top:0;overflow:visible;fill:#fff}.say .ln{fill:var(--ln)}
+@keyframes say{from{opacity:0;transform:translateY(6px)}}

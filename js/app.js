@@ -87,13 +87,56 @@ const entries = () => { const box = $('#gb'); if (!box) return; const note = { w
   box.replaceChildren(...(note ? [el('p', { class: 'note', text: note })] : GB.list.map(post))); const id = page()[1]; if (id) document.getElementById('p-' + id)?.scrollIntoView({ block: 'center' }); };
 const words = () => $('#recentg').replaceChildren(...(GB.list.length ? GB.list.slice(0, 3).map(x => el('li', {}, el('a', { href: path('guestbook'), onclick: go('guestbook', x.id), text: `${x.name}: ${x.text == null ? '비밀글' : x.text}` }))) : [el('li', {}, el('a', { href: path('guestbook'), onclick: go('guestbook'), text: '방명록 남기러 가기' }))]));
 
+/* ---------- 메인 캐릭터를 누르면 사진이 바뀌고 말풍선이 나옴 (관리자의 캐릭터 탭. S.charTaps = [{ img, text, size }]) ---------- */
+const TAPS = (S.charTaps || []).filter(t => t.img || (t.text || '').trim());
+/* 구름 말풍선: 글 크기에 맞춰 둘레에 동그라미를 이어 붙이고, 아래에 작은 방울 두 개 */
+function cloud(w, h, tail) {
+  const c = [], line = (x0, y0, x1, y1, n) => { for (let k = 0; k < n; k++) c.push([x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, c.length % 2 ? 13 : 16]); }, m = 18, nx = Math.max(2, Math.round((w - 2 * m) / 24)), ny = Math.max(1, Math.round((h - 2 * m) / 22));
+  line(m, m, w - m, m, nx); line(w - m, m, w - m, h - m, ny); line(w - m, h - m, m, h - m, nx); line(m, h - m, m, m, ny); c.push([tail, h + 6, 5.5], [tail + 3, h + 17, 3]);
+  const S = (t, a) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in a) e.setAttribute(k, a[k]); return e; }, g = S('svg', { width: w, height: h + 24, 'aria-hidden': 'true' });
+  c.forEach(([cx, cy, r]) => g.append(S('circle', { cx, cy, r: r + 2, class: 'ln' }))); c.forEach(([cx, cy, r]) => g.append(S('circle', { cx, cy, r }))); g.append(S('rect', { x: m - 4, y: m - 4, width: w - 2 * m + 8, height: h - 2 * m + 8 })); return g;
+}
+let tapAt = -1, tapTimer, tapRun = 0;
+let tapW = innerWidth; addEventListener('resize', () => { if (tapW !== innerWidth) { tapW = innerWidth; $('.say')?.remove(); } });
+function touchable(paper) {
+  if (!TAPS.length) return paper;
+  clearTimeout(tapTimer); tapRun++; tapAt = -1;
+  const i = paper.querySelector('.doll img'), main = i.src, stay = S.charBack === 'stay', cache = {};
+  const load = src => cache[src] ??= new Promise((ok, no) => { const n = new Image(); if (LIVE && src.startsWith(LIVE)) n.crossOrigin = 'anonymous'; n.onload = () => ok(n); n.onerror = no; n.src = src; });
+  i.addEventListener('load', () => TAPS.forEach(t => t.img && load(A(t.img)).catch(() => {})), { once: true });      // 누르자마자 바뀌게 미리 받아둠
+  const seen = () => { const b = i.getBoundingClientRect(), k = Math.min(b.width / i.naturalWidth, b.height / i.naturalHeight), w = i.naturalWidth * k, h = i.naturalHeight * k; return { x: b.left + (b.width - w) / 2, y: b.bottom - h, w, h }; };
+  const hit = e => { if (!i.naturalWidth) return false; const b = seen(), x = (e.clientX - b.x) / b.w, y = (e.clientY - b.y) / b.h, o = outline(i); return o ? o.solid(x, y) : x >= 0 && x <= 1 && y >= 0 && y <= 1; };
+  const hush = () => paper.querySelector('.say')?.remove();
+  const say = text => { hush(); if (!text) return; const s = el('p', { class: 'say', role: 'status' }, el('span', { text })); paper.append(s);          // 머리 위에. 편지지 밖으로 나가지 않게
+    const P = paper.getBoundingClientRect(), b = seen(), o = outline(i), head = o ? Math.max(0, o.findIndex(r => r[1] > 0)) : 0, cut = o?.slice(head, head + 12).filter(r => r[1] > 0), mid = b.x + b.w * (cut?.length ? cut.reduce((a, r) => a + r[0] + r[1], 0) / cut.length / 2 : .5) - P.left;
+    const w = s.offsetWidth, x = Math.min(Math.max(mid - w / 2, 8), P.width - w - 8); s.style.left = x + 'px'; s.style.top = Math.max(6, b.y + b.h * head / 200 - P.top - s.offsetHeight - 24) + 'px'; s.prepend(cloud(w, s.offsetHeight, Math.min(Math.max(mid - x, 26), w - 26))); };
+  const wear = async (src, size) => {
+    if (src === main) { delete i.dataset.tap; i.style.cssText = ''; if (i.src !== main) i.src = main; return; }
+    const n = await load(src).catch(() => null); if (!n) return;
+    if (!i.dataset.tap) i.dataset.tall = i.offsetHeight / parseFloat(getComputedStyle(i).fontSize);                       // 처음 사진과 같은 키로
+    return () => { i.dataset.tap = 1; i.style.cssText = `height:${i.dataset.tall}em;width:32em;max-width:none;max-height:none;position:relative;left:50%;translate:-50% 0;transform-origin:50% 100%;transform:scale(${+size || 1})`; i.src = src; return i.decode().catch(() => {}).then(() => { const P = paper.getBoundingClientRect(), b = seen(), k = i.offsetWidth ? i.getBoundingClientRect().width / i.offsetWidth / (+size || 1) : 1; i.style.left = `calc(50% + ${(Math.max(0, P.left - b.x) - Math.max(0, b.x + b.w - P.right)) / k / parseFloat(getComputedStyle(i).fontSize)}em)`; }); };   // 큰 사진도 편지지 안에
+  };
+  const react = async () => {
+    const run = ++tapRun; clearTimeout(tapTimer); tapAt++;
+    if (tapAt >= TAPS.length) { if (stay && TAPS.some(t => t.img)) { tapAt = -1; hush(); wear(main); return; } tapAt = 0; }                     // 그대로 두기일 때는 한 바퀴 돌면 처음 사진으로
+    const t = TAPS[tapAt], put = await wear(t.img ? A(t.img) : main, t.size); if (run !== tapRun) return; await put?.(); if (run !== tapRun || !paper.isConnected) return;
+    say((t.text || '').trim()); tapTimer = setTimeout(() => { hush(); if (!stay) wear(main); }, 4000);
+  };
+  i.tabIndex = 0; i.setAttribute('role', 'button'); i.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); react(); } };
+  paper.addEventListener('click', e => { if (!e.detail || !hit(e)) return;                       // 키보드로 여는 링크(detail 0)는 그대로
+    if (e.target.closest('a')) { e.preventDefault(); e.stopPropagation(); paper.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: e.clientX, clientY: e.clientY })); return; }   // 캐릭터에 가려진 링크는 안 열리게
+    react(); }, true);
+  paper.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') paper.classList.toggle('ondoll', hit(e)); });
+  return paper;
+}
+
 const VIEW = {
   home: () => {                                                       // 캐릭터가 왼쪽일 때 아래 4줄은 글 시작을 비켜준다
     const n = Math.max(LINKS.length, 6), nar = i => i >= n - 4;
-    return el('div', { class: 'letter' }, el('div', { class: 'paper', style: `--n:${n};--m:${LINKS.length};background-image:url("${lacePaper(theme, 260 + 100 * n)}")` },
+    return el('div', { class: 'letter' }, touchable(el('div', { class: 'paper', style: `--n:${n};--m:${LINKS.length};background-image:url("${lacePaper(theme, 260 + 100 * n)}")` },
       el('h1', { class: 'sr', text: S.siteName }),
       el('ol', { class: 'list' }, ...LINKS.map((l, i) => el('li', nar(i) ? { class: 'nar' } : {}, el('a', to(l), el('span', { class: 'n' }, el('b', { class: 'num', text: i + 1 + '.' })), el('span', { class: 't' }, l.name, key(l)), el('span', { class: 'd', text: l.desc }))))),
-      el('div', { class: 'doll', ...pose(S.charPose) }, el('img', { ...(LIVE && doll().startsWith(LIVE) ? { crossorigin: 'anonymous' } : {}), src: doll(), alt: '내 캐릭터' })))); },
+      el('div', { class: 'doll', ...pose(S.charPose) }, el('img', { ...(LIVE && doll().startsWith(LIVE) ? { crossorigin: 'anonymous' } : {}), src: doll(), alt: '내 캐릭터' }))))); },
   widget: () => VIEW.home(),                                          // 모바일 전용: 위젯 칸은 css 에서 보여줌
   profile: () => card('profile', '프로필', el('div', { class: 'pf' }, photo(), el('dl', {}, ...S.profile.map(({ label: k, value: v }) => el('div', {}, el('dt', {}, el('span', { text: k })), el('dd', { text: v })))))),
   guestbook: () => card('guest', '방명록',
@@ -113,11 +156,12 @@ function outline(i) {
     const h = 200, w = Math.max(1, Math.round(h * i.naturalWidth / i.naturalHeight)), c = el('canvas', { width: w, height: h }), g = c.getContext('2d'); g.drawImage(i, 0, 0, w, h);
     const d = g.getImageData(0, 0, w, h).data, rows = [];
     for (let y = 0; y < h; y++) { let l = w, r = -1; for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 40) { if (x < l) l = x; r = x; } rows.push([l / w, (r + 1) / w]); }
+    rows.solid = (x, y) => x >= 0 && x < 1 && y >= 0 && y < 1 && d[(Math.floor(y * h) * w + Math.floor(x * w)) * 4 + 3] > 40;   // 그 자리에 그림이 있는지
     return shape[i.src] = rows;
   } catch { return shape[i.src] = null; }
 }
 function fit() {
-  const list = $('.list'), i = $('.doll img'); if (!list) return;
+  const list = $('.list'), i = $('.doll img'); if (!list || i?.dataset.tap) return;   // 터치해서 잠깐 바뀐 동안에는 글씨 자리를 그대로 둠
   const left = root.dataset.side === 'left', cap = (a, v) => Math.min(v, a.clientWidth * .62) + 'px', rows = left && i?.naturalWidth ? outline(i) : null; let box;
   if (rows) { const b = i.getBoundingClientRect(), k = Math.min(b.width / i.naturalWidth, b.height / i.naturalHeight), w = i.naturalWidth * k, h = i.naturalHeight * k; box = { x: b.left + (b.width - w) / 2, y: b.bottom - h, w, h }; }
   list.classList.toggle('free', !!rows);
