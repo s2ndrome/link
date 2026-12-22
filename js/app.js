@@ -27,6 +27,8 @@ const LINKS = S.links.filter(l => l.show !== false), WID = S.widgets.filter(w =>
 const THEMES = { laceblue: { kind: 'lace' }, lacepink: { kind: 'lace' } }, theme = THEMES[S.skin] ? S.skin : 'laceblue';
 const doll = () => A(S.character || 'assets/character/my.webp');
 
+/* 관리자에서 정한 캐릭터 크기(s)와 위치(x: 안쪽으로, y: 위로. em 이라 화면 크기에 맞춰 같이 줄어듦) */
+const pose = c => c ? { style: `width:28em;transform-origin:50% 100%;transform:translate(${(S.characterSide === 'left' ? 1 : -1) * (+c.x || 0)}em,${-(+c.y || 0)}em) scale(${+c.s || 1})` } : {};
 const card = (icon, title, ...c) => el('section', { class: 'card' }, el('div', { class: 'pad' }, el('h1', { class: 'ttl' }, img(`assets/icons/${icon}.png`), title, img(`assets/icons/${icon}.png`)), ...c));
 const field = (label, input) => el('label', {}, label, input);
 
@@ -83,7 +85,7 @@ const VIEW = {
     return el('div', { class: 'letter' }, el('div', { class: 'paper', style: `--n:${n};--m:${LINKS.length};background-image:url("${lacePaper(theme, 260 + 100 * n)}")` },
       el('h1', { class: 'sr', text: S.siteName }),
       el('ol', { class: 'list' }, ...LINKS.map((l, i) => el('li', nar(i) ? { class: 'nar' } : {}, el('a', to(l), el('span', { class: 'n' }, el('b', { class: 'num', text: i + 1 + '.' })), el('span', { class: 't' }, l.name, key(l)), el('span', { class: 'd', text: l.desc }))))),
-      el('div', { class: 'doll' }, el('img', { ...(LIVE && doll().startsWith(LIVE) ? { crossorigin: 'anonymous' } : {}), src: doll(), alt: '내 캐릭터' })))); },
+      el('div', { class: 'doll', ...pose(S.charPose) }, el('img', { ...(LIVE && doll().startsWith(LIVE) ? { crossorigin: 'anonymous' } : {}), src: doll(), alt: '내 캐릭터' })))); },
   widget: () => VIEW.home(),                                          // 모바일 전용: 위젯 칸은 css 에서 보여줌
   profile: () => card('profile', '프로필', el('div', { class: 'pf' }, el('img', { src: doll(), alt: '내 캐릭터' }), el('dl', {}, ...S.profile.map(({ label: k, value: v }) => el('div', {}, el('dt', { text: k }), el('dd', { text: v })))))),
   guestbook: () => card('guest', '방명록',
@@ -108,14 +110,14 @@ function outline(i) {
 }
 function fit() {
   const list = $('.list'), i = $('.doll img'); if (!list) return;
-  const left = root.dataset.side === 'left', rows = i?.naturalWidth ? outline(i) : null; let box;
+  const left = root.dataset.side === 'left', cap = (a, v) => Math.min(v, a.clientWidth * .62) + 'px', rows = i?.naturalWidth ? outline(i) : null; let box;
   if (rows) { const b = i.getBoundingClientRect(), k = Math.min(b.width / i.naturalWidth, b.height / i.naturalHeight), w = i.naturalWidth * k, h = i.naturalHeight * k; box = { x: b.left + (b.width - w) / 2, y: b.bottom - h, w, h }; }
   list.classList.toggle('free', !!rows);
   for (const a of list.querySelectorAll('a')) {
     a.style.padding = ''; const T = [...a.querySelectorAll('.t,.d')]; T.forEach(t => { t.style.fontSize = ''; t.classList.remove('cut'); });
     if (box) {
       const r = a.getBoundingClientRect(), hit = rows.filter((v, n) => { const y = box.y + (n + .5) / rows.length * box.h; return v[1] > 0 && y > r.top + r.height * .1 && y < r.bottom - r.height * .1; });
-      if (hit.length) { if (left) a.style.paddingLeft = Math.max(parseFloat(getComputedStyle(a).paddingLeft), box.x + box.w * Math.max(...hit.map(v => v[1])) + 8 - r.left) + 'px'; else a.style.paddingRight = Math.max(parseFloat(getComputedStyle(a).paddingRight), r.right - box.x - box.w * Math.min(...hit.map(v => v[0])) + 8) + 'px'; }
+      if (hit.length) { if (left) a.style.paddingLeft = cap(a, Math.max(parseFloat(getComputedStyle(a).paddingLeft), box.x + box.w * Math.max(...hit.map(v => v[1])) + 8 - r.left)); else a.style.paddingRight = cap(a, Math.max(parseFloat(getComputedStyle(a).paddingRight), r.right - box.x - box.w * Math.min(...hit.map(v => v[0])) + 8)); }
     }
     T.forEach(t => { const f = parseFloat(getComputedStyle(t).fontSize), min = Math.min(f, 11); if (t.scrollWidth > t.clientWidth) { t.style.fontSize = Math.max(min, Math.floor(f * t.clientWidth / t.scrollWidth * 10) / 10) + 'px'; t.classList.toggle('cut', t.scrollWidth > t.clientWidth); } });
   }

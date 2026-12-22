@@ -94,7 +94,7 @@ const touch = () => { bar(); if (!busy) msg(dirty() ? '저장 안 한 내용이 
 const input = (o, k, label, p = {}) => { const id = 'f' + ++uid, { small, ...a } = p;
   return el('div', {}, el('label', { for: id }, label, small ? el('small', { text: small }) : null), el('input', { id, type: 'text', value: o[k] ?? '', ...a, oninput: e => { o[k] = e.target.value; touch(); } })); };
 const check = (o, k, label) => el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: o[k] !== false && !!(o[k] ?? true), onchange: e => { o[k] = e.target.checked; draw(); touch(); } }), label);
-const pick = (o, k, label, opts) => { const id = 'f' + ++uid; return el('div', {}, el('label', { for: id, text: label }), el('select', { id, onchange: e => { o[k] = e.target.value; if (/On$/.test(k)) draw(); touch(); } }, ...opts.map(([v, t]) => el('option', { value: v, text: t, selected: o[k] === v })))); };
+const pick = (o, k, label, opts) => { const id = 'f' + ++uid; return el('div', {}, el('label', { for: id, text: label }), el('select', { id, onchange: e => { o[k] = e.target.value; if (/On$|Side$/.test(k)) draw(); touch(); } }, ...opts.map(([v, t]) => el('option', { value: v, text: t, selected: o[k] === v })))); };
 const acts = (arr, i, name) => { const mv = d => () => { arr.splice(i + d, 0, arr.splice(i, 1)[0]); draw(); touch(); };
   return el('div', { class: 'acts' }, name == null ? null : el('b', { text: name }), el('button', { class: 'sub sm', type: 'button', text: '↑', 'aria-label': '위로', disabled: !i, onclick: mv(-1) }), el('button', { class: 'sub sm', type: 'button', text: '↓', 'aria-label': '아래로', disabled: i === arr.length - 1, onclick: mv(1) }),
     el('button', { class: 'del sm', type: 'button', text: '삭제', onclick: e => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = '정말 삭제'; return; } arr.splice(i, 1); draw(); touch(); } })); };
@@ -122,7 +122,7 @@ const pasteBtn = take => el('button', { class: 'sub sm', type: 'button', text: '
   let fs = []; try { for (const it of await navigator.clipboard.read()) { const t = it.types.find(t => t.startsWith('image/')); if (t) fs.push(new File([await it.getType(t)], 'paste', { type: t })); } } catch { return msg('브라우저가 클립보드를 막았어요. 이 칸 위에 마우스를 올리고 Ctrl+V 를 눌러주세요.', 'error'); }
   fs.length ? take(fs) : msg('복사한 그림이 없어요. 그림을 먼저 복사해 주세요.', 'error'); } });
 const photo = (o, k, label, small, kind, max, base = '') => {
-  const swap = v => { o[k] = v; if (k === 'characterFace') delete D.faceCrop; };
+  const swap = v => { o[k] = v; if (k === 'characterFace') delete D.faceCrop; if (k === 'character') delete D.charPose; };
   const take = fs => fs[0] && tryAdd(async () => swap(await addImage(fs[0], kind, max)));
   return el('div', {}, el('label', {}, label, el('small', { text: small })), drops(el('div', { class: 'pic' }, o[k] ? el('img', { src: src(o[k]), alt: label }) : el('div', { class: 'none', text: '없음' }),
     el('div', {}, el('label', { class: 'file sm' }, '사진 고르기', el('input', { type: 'file', accept: 'image/*', onchange: e => take([...e.target.files]) })), pasteBtn(take), (o[k] || '') !== base ? el('button', { class: 'del sm', type: 'button', text: base ? '처음 사진으로' : '빼기', onclick: () => { swap(base); draw(); touch(); } }) : null)), take));
@@ -168,6 +168,29 @@ const address = l => {
       el('button', { class: 'sub sm', type: 'button', text: '잊었어요. 새로 정하기', onclick: () => { delete l.lock; l.url = ''; l.secret = true; l.pw = ''; draw(); touch(); } }))];
 };
 
+/* 메인 캐릭터 크기와 위치: 진짜 홈페이지의 편지지 부분을 띄우고 그 위에서 끌기. D.charPose = { s 배율, x 안쪽으로, y 위로 (em) } */
+const poser = () => {
+  draft(); const v = { s: 1, x: 0, y: 0, ...D.charPose }, f = el('iframe', { src: '../index.html', title: '캐릭터 위치 미리보기', tabindex: -1 }), top = el('div', { class: 'grab', tabindex: 0, role: 'group', 'aria-label': '캐릭터 위치 정하기. 화살표로 옮기고 + - 로 크기를 바꿔요' }), size = el('input', { type: 'range', min: .5, max: 1.8, step: .01, value: v.s });
+  let d, em = 1, paper, img; const dir = () => D.characterSide === 'left' ? 1 : -1, n = q => +q.toFixed(2);
+  const put = () => { d.style.width = '28em'; d.style.transformOrigin = '50% 100%'; d.style.transform = `translate(${dir() * v.x}em,${-v.y}em) scale(${v.s})`; };
+  const paint = save => { if (!d) return; v.s = Math.min(1.8, Math.max(.5, v.s)); put();
+    const P = paper.getBoundingClientRect(), b = img.getBoundingClientRect(), k = Math.min(b.width / img.naturalWidth, b.height / img.naturalHeight) || 0, w = img.naturalWidth * k, h = img.naturalHeight * k, l = b.left + (b.width - w) / 2, t = b.bottom - h;   // 편지지 밖으로 나가지 않게
+    v.x += dir() * (Math.max(0, P.left - l) - Math.max(0, l + w - P.right)) / em; v.y -= (Math.max(0, P.top - t) - Math.max(0, b.bottom - P.bottom)) / em; put(); size.value = v.s; f.contentWindow.dispatchEvent(new Event('resize'));
+    if (save) { D.charPose = { s: n(v.s), x: n(v.x), y: n(v.y) }; touch(); } };
+  f.onload = () => { const doc = f.contentDocument, go = () => { paper = doc.querySelector('.paper'); d = doc.querySelector('.doll'); img = d?.querySelector('img'); if (!img) return f.isConnected && setTimeout(go, 60);
+      const st = doc.createElement('style'); st.textContent = '.top,header,.menu,.wtabs,.side,.foot,footer{display:none!important}html{overflow:hidden}body,.site,.cols,main{padding:0!important;margin:0!important;border:0!important;gap:0!important}.letter{margin:0!important}'; doc.head.append(st);
+      const measure = () => { if (!f.contentWindow) return; em = parseFloat(f.contentWindow.getComputedStyle(d).fontSize); f.style.height = Math.ceil(paper.getBoundingClientRect().bottom + f.contentWindow.scrollY) + 'px'; }, ready = () => { measure(); f.contentWindow.addEventListener('resize', measure); paint(); }; img.complete && img.naturalWidth ? ready() : img.addEventListener('load', ready); }; go(); };
+  const at = new Map(), far = () => { const [p, q] = [...at.values()]; return Math.hypot(p.x - q.x, p.y - q.y); };
+  top.onpointerdown = e => { top.setPointerCapture(e.pointerId); at.set(e.pointerId, { x: e.clientX, y: e.clientY }); };
+  top.onpointermove = e => { const o = at.get(e.pointerId); if (!o) return; const k = at.size, q = k > 1 && far(); at.set(e.pointerId, { x: e.clientX, y: e.clientY }); v.x += dir() * (e.clientX - o.x) / em / k; v.y -= (e.clientY - o.y) / em / k; if (q) v.s *= far() / q; paint(true); };
+  top.onpointerup = top.onpointercancel = e => at.delete(e.pointerId);
+  top.addEventListener('wheel', e => { e.preventDefault(); v.s *= Math.exp(-e.deltaY / 900); paint(true); }, { passive: false });
+  top.onkeydown = e => { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (m) { v.x += dir() * m[0]; v.y += m[1]; } else if ('+=-'.includes(e.key)) v.s *= e.key === '-' ? 1 / 1.05 : 1.05; else return; e.preventDefault(); paint(true); };
+  size.oninput = () => { v.s = +size.value; paint(true); };
+  return el('div', {}, el('label', {}, '캐릭터 크기와 위치', el('small', { text: '화면에서 끌면 캐릭터가 움직이고, 마우스 휠이나 막대로 크기를 바꿔요. 링크 글씨는 캐릭터를 알아서 피해 가요.' })), el('div', { class: 'stage' }, f, top),
+    el('div', { class: 'cropbox posebar' }, el('div', {}, el('label', {}, '크기', size)), el('button', { class: 'sub sm', type: 'button', text: '처음대로', onclick: () => { delete D.charPose; draw(); touch(); } })));
+};
+
 /* ---------- 탭 ---------- */
 const TABS = {
   links: ['링크', () => [el('h2', { text: `링크 ${D.links.length}개` }), el('p', { class: 'hint', text: '홈 화면에 이 순서대로 나와요. 아래쪽 4개는 캐릭터 옆이라 소개를 짧게 적는 게 예뻐요.' }),
@@ -196,8 +219,8 @@ const TABS = {
     el('h2', { text: '색과 맨 아래 글' }), pick(D, 'skin', '색', [['laceblue', '아이스 레이스 (하늘색)'], ['lacepink', '핑크 레이스 (분홍색)']]),
     input(D, 'footer', '맨 아래 인사말', { maxlength: 80 }), input(D, 'copyright', '맨 아래 저작권 글자', { maxlength: 100 }),
     el('h2', { text: '서버' }), input(D, 'guestbookApi', '방명록 서버 주소', { type: 'url', placeholder: 'https://내프로젝트.vercel.app', small: '방명록과 바로 보이기 기능이 쓰는 주소예요. 바꾸지 않아도 돼요.' })]],
-  char: ['캐릭터', () => [photo(D, 'character', '메인 캐릭터', '홈 화면과 프로필에 나와요. 배경이 투명한 전신 그림이 좋아요.', 'char', 1600, 'assets/character/my.webp'), pick(D, 'characterSide', '캐릭터 위치', [['right', '오른쪽'], ['left', '왼쪽']]),
-    photo(D, 'characterFace', "'오늘의 기분' 얼굴 사진", '넣은 다음 아래에서 자르고 옮길 수 있어요.', 'face', 1400, 'assets/character/my-face.webp'), cropper(), input(D, 'mood', '오늘의 기분 글', { maxlength: 40 })]],
+  char: ['캐릭터', () => [photo(D, 'character', '메인 캐릭터', '홈 화면과 프로필에 나와요. 배경이 투명한 전신 그림이 좋아요.', 'char', 1600, 'assets/character/my.webp'), pick(D, 'characterSide', '캐릭터 위치', [['right', '오른쪽'], ['left', '왼쪽']]), poser(),
+    el('h2', { text: '오늘의 기분' }), photo(D, 'characterFace', "'오늘의 기분' 얼굴 사진", '넣은 다음 아래에서 자르고 옮길 수 있어요.', 'face', 1400, 'assets/character/my-face.webp'), cropper(), input(D, 'mood', '오늘의 기분 글', { maxlength: 40 })]],
   profile: ['프로필', () => [el('h2', { text: '프로필 칸' }), ...D.profile.map((r, i) => el('div', { class: 'card' }, acts(D.profile, i, r.label || '새 칸'), el('div', { class: 'two' }, input(r, 'label', '칸 이름', { maxlength: 20 }), input(r, 'value', '내용', { maxlength: 200 })))), plus(D.profile, () => ({ label: '', value: '' }), '칸 추가')]],
   stk: ['스티커북', () => { const take = fs => tryAdd(async () => { for (const f of fs) D.stickers.push(await addImage(f, 'stk', 400)); });
     return [el('h2', { text: `스티커 ${D.stickers.length}개` }), el('p', { class: 'hint', text: '여러 장을 한 번에 골라도 돼요. 투명 PNG와 움짤(GIF)도 돼요.' }), drops(el('div', { class: 'pic' }, el('div', {}, el('label', { class: 'file' }, '+ 스티커 넣기', el('input', { type: 'file', accept: 'image/*', multiple: true, onchange: e => take([...e.target.files]) })))), take),
@@ -219,7 +242,8 @@ function draw() {
   $('#panel').replaceChildren(...TABS[tab][1]().filter(Boolean)); bar();
 }
 /* 미리보기: 저장 전 내용을 iframe 이 읽어 감 */
-function preview() { window.SITE_DRAFT = JSON.parse(str()); window.SITE_DRAFT.links = window.SITE_DRAFT.links.map(l => publicLink({ ...l, url: url(l.url || '') || '#' }, l.lock || (l.secret ? {} : null))); window.SITE_DRAFT.banners.forEach(b => { b.url = url(b.url); if (b.src) b.src = url(b.src); }); window.DRAFT_FILES = Object.fromEntries(Object.entries(files).map(([p, f]) => [p, f.url])); const w = $('#frame').contentWindow; if ($('#frame').src) w.location.reload(); else $('#frame').src = '../index.html'; }
+function draft() { window.SITE_DRAFT = JSON.parse(str()); window.SITE_DRAFT.links = window.SITE_DRAFT.links.map(l => publicLink({ ...l, url: url(l.url || '') || '#' }, l.lock || (l.secret ? {} : null))); window.SITE_DRAFT.banners.forEach(b => { b.url = url(b.url); if (b.src) b.src = url(b.src); }); window.DRAFT_FILES = Object.fromEntries(Object.entries(files).map(([p, f]) => [p, f.url])); }
+function preview() { draft(); const w = $('#frame').contentWindow; if ($('#frame').src) w.location.reload(); else $('#frame').src = '../index.html'; }
 
 /* ---------- 시작 ---------- */
 const box = { get: () => { try { return localStorage.getItem('s2_token') || sessionStorage.getItem('s2_token') || ''; } catch { return ''; } }, set: (t, k) => { try { (k ? localStorage : sessionStorage).setItem('s2_token', t); } catch {} }, clear: () => { try { localStorage.removeItem('s2_token'); sessionStorage.removeItem('s2_token'); } catch {} } };
