@@ -6,7 +6,10 @@ const S = window.SITE, $ = s => document.querySelector(s), root = document.docum
    한 파일짜리 프리뷰나 파일로 바로 연 경우엔 주소를 바꾸지 않고 화면만 바꿈 */
 const SRC = document.currentScript.src, ROOT = SRC && /^http/.test(location.protocol) ? new URL('..', SRC).href : '';
 if (ROOT) { const b = document.createElement('base'); b.href = ROOT; document.head.prepend(b); }
-const A = p => (window.ASSETS && window.ASSETS[p]) || p;           // 한 파일짜리 프리뷰에서는 내장 이미지 사용
+/* 관리자에서 올린 파일은 Vercel 에 먼저 올라감. 거기서 못 받으면 여기 복사본으로 */
+const LIVE = (() => { try { const o = new URL(S.guestbookApi).origin; return ROOT && o !== location.origin ? o + '/' : ''; } catch { return ''; } })();
+if (LIVE) addEventListener('error', e => { const i = e.target; if (i.tagName === 'IMG' && i.src.startsWith(LIVE)) { i.removeAttribute('crossorigin'); i.src = i.src.slice(LIVE.length); } }, true);
+const A = p => (window.ASSETS && window.ASSETS[p]) || (LIVE && String(p).startsWith('assets/upload/') ? LIVE + p : p);           // 한 파일짜리 프리뷰에서는 내장 이미지 사용
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('s2_' + k)) ?? d; } catch { return d; } },
@@ -80,7 +83,7 @@ const VIEW = {
     return el('div', { class: 'letter' }, el('div', { class: 'paper', style: `--n:${n};--m:${LINKS.length};background-image:url("${lacePaper(theme, 260 + 100 * n)}")` },
       el('h1', { class: 'sr', text: S.siteName }),
       el('ol', { class: 'list' }, ...LINKS.map((l, i) => el('li', nar(i) ? { class: 'nar' } : {}, el('a', to(l), el('span', { class: 'n' }, el('b', { class: 'num', text: i + 1 + '.' })), el('span', { class: 't' }, l.name, key(l)), el('span', { class: 'd', text: l.desc }))))),
-      el('div', { class: 'doll' }, el('img', { src: doll(), alt: '내 캐릭터' })))); },
+      el('div', { class: 'doll' }, el('img', { ...(LIVE && doll().startsWith(LIVE) ? { crossorigin: 'anonymous' } : {}), src: doll(), alt: '내 캐릭터' })))); },
   widget: () => VIEW.home(),                                          // 모바일 전용: 위젯 칸은 css 에서 보여줌
   profile: () => card('profile', '프로필', el('div', { class: 'pf' }, el('img', { src: doll(), alt: '내 캐릭터' }), el('dl', {}, ...S.profile.map(({ label: k, value: v }) => el('div', {}, el('dt', { text: k }), el('dd', { text: v })))))),
   guestbook: () => card('guest', '방명록',
@@ -118,7 +121,7 @@ function fit() {
   }
 }
 let ft; const refit = () => { cancelAnimationFrame(ft); ft = requestAnimationFrame(fit); };
-addEventListener('resize', refit); addEventListener('load', refit, true); document.fonts?.ready.then(refit);
+addEventListener('resize', refit); addEventListener('load', refit); document.addEventListener('load', refit, true); document.fonts?.ready.then(refit);
 
 /* ---------- 그리기 ---------- */
 const known = p => MENU.some(m => m.id === p) ? p : 'home';

@@ -40,7 +40,19 @@
   </footer>
 </div>
 <script>document.write('<script src="js/config.js?t=' + Math.floor(Date.now() / 6e4) + '"><\/script>')</script>
-<script src="js/letter.js"></script>
-<script src="js/app.js"></script>
+<script>
+/* zzun.world 는 배포 때 복사된 파일을 보여주므로, 관리자에서 저장한 최신 내용은 Vercel 주소에서 바로 받아옴. 못 받으면 복사된 내용 사용 */
+(async () => {
+  const dir = new URL('.', document.baseURI).href;
+  try {
+    const live = new URL(SITE.guestbookApi).origin;
+    if (live !== location.origin && !(parent !== window && parent.SITE_DRAFT)) {
+      const r = await fetch(live + '/js/config.js', { cache: 'no-cache', signal: AbortSignal.timeout(2500) }), t = await r.text();
+      if (r.ok) window.SITE = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+    }
+  } catch {}
+  for (const f of ['letter', 'app']) await new Promise(ok => { const s = document.createElement('script'); s.src = dir + 'js/' + f + '.js'; s.onload = ok; document.body.append(s); });
+})();
+</script>
 </body>
 </html>

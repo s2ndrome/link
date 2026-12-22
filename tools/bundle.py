@@ -15,7 +15,7 @@ used |= {f: uri(R / f) for f in re.findall(r'"(assets/[^"]+\.gif)"', cfg)}
 h = (R / 'index.html').read_text()
 h = re.sub(r'src="(assets/[^"]+)"', lambda m: f'src="{uri(R / m[1])}"', h)
 h = h.replace('<link rel="stylesheet" href="css/style.css">', '<style>' + css + '</style>')
-h = h.replace('<script src="js/letter.js"></script>', '<script>' + (R / 'js/letter.js').read_text() + '</script>')
 h = re.sub(r'<script>document\.write.*</script>', lambda m: '<script>window.ASSETS=' + json.dumps(used) + ';\n' + cfg + '</script>', h)
-h = h.replace('<script src="js/app.js"></script>', '<script>' + (R / 'js/app.js').read_text() + '</script>')
+i = h.index('<script>\n/* zzun.world'); j = h.index('</script>', i) + 9
+h = h[:i] + ''.join('<script>' + (R / f'js/{f}.js').read_text() + '</script>\n' for f in ('letter', 'app')) + h[j:]
 (R / 'preview.html').write_text(h); print('preview.html', len(h) // 1024, 'KB')

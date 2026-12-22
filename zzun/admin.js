@@ -39,6 +39,17 @@ const PW = 6, pwOk = l => l.lock || !l.secret || (l.pw || '').trim().length >= P
 const publicLink = (l, lock) => ({ name: l.name, desc: l.desc, url: lock ? '' : l.url, show: l.show, banner: l.banner, ...(lock && { lock }) });
 const sealed = async d => { const o = JSON.parse(JSON.stringify(d)); o.links = await Promise.all(o.links.map(async l => publicLink(l, l.lock || (l.secret ? await seal(l.url, l.pw) : null)))); return o; };
 
+/* 저장한 내용이 실제 주소에 나올 때까지 지켜봄 */
+let turn = 0;
+async function appear(out) {
+  const my = ++turn, end = Date.now() + 150000; msg('저장했어요! 홈페이지에 올리는 중이에요... (보통 1분 안쪽)', 'done');
+  while (live() && Date.now() < end) {
+    await new Promise(r => setTimeout(r, 6000)); if (my !== turn || busy || dirty()) return;
+    try { const r = await fetch(live() + '/js/config.js', { cache: 'no-store' }); if (r.ok && await r.text() === out) { if (my === turn && !dirty()) msg('홈페이지에 나왔어요! 열어둔 화면은 새로고침하면 보여요.', 'done'); return; } } catch {}
+  }
+  if (my === turn && !dirty()) msg('저장했어요! 잠시 뒤 홈페이지를 새로고침해 보세요.', 'done');
+}
+
 /* ---------- 저장: 바뀐 것 전부를 커밋 1개로 ---------- */
 const url = v => { v = v.trim(); if (!v) return ''; if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = 'https://' + v; try { const u = new URL(v); return /^(https?|mailto):$/.test(u.protocol) ? v : ''; } catch { return ''; } };
 async function save() {
@@ -65,7 +76,7 @@ async function save() {
     const base = (await api(`/git/commits/${head}`)).tree.sha, t = await api('/git/trees', 'POST', { base_tree: base, tree }), c = await api('/git/commits', 'POST', { message: '관리자 페이지에서 수정', tree: t.sha, parents: [head] });
     try { await api(`/git/refs/heads/${branch}`, 'PATCH', { sha: c.sha, force: false }); } catch (e) { throw e.status === 422 || e.status === 409 ? new Error('방금 다른 곳에서 저장됐어요. 저장을 한 번 더 눌러주세요.') : e; }
     baseSha = mine; D = safeD; saved = str(); for (const p in files) if (used.has(p)) files[p].done = true;
-    msg('저장했어요! zzun.world에는 talk 배포를 한 번 돌린 뒤에 보여요.', 'done');
+    appear(out);
   } catch (e) { msg(e.message, 'error'); }
   busy = false; bar(); draw();
 }
@@ -82,7 +93,8 @@ const acts = (arr, i, name) => { const mv = d => () => { arr.splice(i + d, 0, ar
   return el('div', { class: 'acts' }, name == null ? null : el('b', { text: name }), el('button', { class: 'sub sm', type: 'button', text: '↑', 'aria-label': '위로', disabled: !i, onclick: mv(-1) }), el('button', { class: 'sub sm', type: 'button', text: '↓', 'aria-label': '아래로', disabled: i === arr.length - 1, onclick: mv(1) }),
     el('button', { class: 'del sm', type: 'button', text: '삭제', onclick: e => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = '정말 삭제'; return; } arr.splice(i, 1); draw(); touch(); } })); };
 const plus = (arr, make, label) => el('button', { class: 'sub', type: 'button', text: '+ ' + label, onclick: () => { arr.push(make()); draw(); touch(); const c = $('#panel').querySelectorAll('.card'); const f = c[c.length - 1]?.querySelector('input[type=text]'); f?.focus(); f?.scrollIntoView({ block: 'center' }); } });
-const src = p => files[p]?.url || '../' + p;
+const live = () => { try { return new URL(D.guestbookApi).origin; } catch { return ''; } };
+const src = p => files[p]?.url || (live() && p.startsWith(UP) ? live() + '/' : '../') + p;
 const drops = (box, take) => { box.ondragover = e => { e.preventDefault(); box.classList.add('over'); }; box.ondragleave = () => box.classList.remove('over'); box.ondrop = e => { e.preventDefault(); box.classList.remove('over'); take([...e.dataTransfer.files]); }; return box; };
 
 /* 사진은 webp 로 줄이고(위치 정보 등도 지워짐) 움짤은 그대로 */
