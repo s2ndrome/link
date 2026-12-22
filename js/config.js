@@ -172,6 +172,7 @@ window.SITE = {
   "copyright": "COPYRIGHT(C) 2026 쭌식이의 링크모아 ALL RIGHTS RESERVED.",
   "github": {
     "owner": "s2ndrome",
-    "repo": "link"
+    "repo": "link",
+    "branch": "main"
   }
 };

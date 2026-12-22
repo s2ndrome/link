@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <title>관리자 페이지</title>
+<script>if (!/(\/|\.html)$/.test(location.pathname)) location.replace(location.pathname + '/')</script>
 <link rel="stylesheet" href="admin.css">
 </head>
 <body>
@@ -28,7 +29,7 @@
       <li>Permissions에서 <b>Contents</b>를 <b>Read and write</b>로 바꿔요.</li>
       <li>Generate token을 누르고 나온 글자를 복사해서 위에 붙여넣어요.</li>
     </ol>
-    <p class="hint">토큰은 비밀번호와 같아요. 다른 사람에게 보내지 마세요. 이 페이지는 토큰을 GitHub에만 보내요.</p>
+    <p class="hint">토큰은 비밀번호와 같아요. 다른 사람에게 보내지 마세요. 토큰은 GitHub, 그리고 방명록 주인 확인을 위해 내 홈페이지 서버에만 보내요.</p>
   </details>
 </main>
 <div id="app" hidden>

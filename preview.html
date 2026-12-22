@@ -157,6 +157,11 @@ dialog::backdrop{background:var(--tile);opacity:.85}#zoomimg{display:block;margi
 [data-skin=lacepink] .tint{filter:hue-rotate(135deg) saturate(.85)}
 @keyframes flapl{50%{transform:rotate(6deg)}}@keyframes flapr{50%{transform:rotate(-6deg)}}.wing.l{transform-origin:100% 80%;animation:flapl .9s steps(2) infinite}.wing.r{transform-origin:0 80%;animation:flapr .9s steps(2) infinite}
 
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px}.write .sec{display:flex;align-items:center;gap:6px}.write .sec input{width:auto}.msg{color:#c2255c;min-height:1.2em;margin-top:4px}
+.post .tools .del{position:static}.post:has(.tools){padding-bottom:8px}
+.post .tools{display:flex;justify-content:flex-end;gap:10px}.post .lock{color:var(--sub);opacity:.8}.re{margin:8px;padding:8px 10px;background:var(--pale);border:1px dashed var(--ln)}.re .b{padding:0}
+.gbf{display:flex;flex-wrap:wrap;gap:6px;padding:8px}.gbf input,.gbf textarea{flex:1 1 180px;min-width:0;border:1px solid var(--ln);background:#fff;padding:6px;font:inherit;color:inherit}.gbf .msg{flex:1 1 100%}
+
 /* 위젯 넘김 버튼: 좁은 화면에서만 */
 .wtabs{display:none}
 
@@ -396,7 +401,8 @@ window.SITE = {
   "copyright": "COPYRIGHT(C) 2026 쭌식이의 링크모아 ALL RIGHTS RESERVED.",
   "github": {
     "owner": "s2ndrome",
-    "repo": "link"
+    "repo": "link",
+    "branch": "main"
   }
 };
 </script>
@@ -454,19 +460,35 @@ const ICON = { home: 'home', profile: 'profile', guestbook: 'guest', favorite: '
 const LINKS = S.links.filter(l => l.show !== false), WID = S.widgets.filter(w => w.show !== false), MENU = S.menu.filter(m => (m.show !== false || m.id === 'home') && (m.id !== 'widget' || WID.length));
 const THEMES = { laceblue: { kind: 'lace' }, lacepink: { kind: 'lace' } }, theme = THEMES[S.skin] ? S.skin : 'laceblue';
 const doll = () => A(S.character || 'assets/character/my.webp');
-const guests = () => store.get('guest', []);
 
 const card = (icon, title, ...c) => el('section', { class: 'card' }, el('div', { class: 'pad' }, el('h1', { class: 'ttl' }, img(`assets/icons/${icon}.png`), title, img(`assets/icons/${icon}.png`)), ...c));
 const field = (label, input) => el('label', {}, label, input);
-const post = (p, kind) => el('article', { class: 'post', id: 'p-' + p.id },
-  el('h3', {}, p.name, el('span', { text: p.date })),
-  el('div', { class: 'b', text: p.body }),
-  p.mine ? el('button', { class: 'del', type: 'button', text: '지우기', onclick: e => { if (e.target.dataset.sure) { store.set(kind, store.get(kind, []).filter(x => x.id !== p.id)); draw(); } else { e.target.dataset.sure = 1; e.target.textContent = '정말 지울까요? (한 번 더)'; } } }) : null);
-const save = (kind, f) => {
-  const o = Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, v.trim()]));
-  if (Object.values(o).some(v => !v)) return;
-  store.set(kind, [{ id: Date.now().toString(36), date: day(), mine: true, ...o }, ...store.get(kind, [])]); store.set('draft-' + page()[0], {}); draw();
+
+/* ---------- 방명록 (api/guestbook.js 가 저장) ---------- */
+let GB = { state: 'wait', list: [], owner: false };
+async function gb(data) {
+  const h = {}; try { const t = localStorage.getItem('s2_token') || sessionStorage.getItem('s2_token'); if (t) h['x-admin-token'] = t; } catch {}
+  if (data) h['Content-Type'] = 'application/json';
+  let r, d; try { r = await fetch('api/guestbook', { method: data ? 'POST' : 'GET', headers: h, body: data && JSON.stringify(data), cache: 'no-store' }); d = await r.json(); } catch { throw new Error('방명록에 연결하지 못했어요. 잠시 뒤에 다시 해주세요.'); }
+  if (!r.ok) throw new Error(d.message || '잠시 뒤에 다시 해주세요.'); return d;
+}
+async function loadGB() { try { const d = await gb(); GB = { state: 'ok', list: d.entries, owner: d.owner }; } catch (e) { GB = { state: 'err', list: [], owner: false, msg: e.message }; } words(); if (page()[0] === 'guestbook') entries(); }
+/* 버튼을 눌러 서버에 보내고, 실패하면 이유를 보여줌 */
+const send = async (f, data, done) => { const b = f.querySelector('.btn'), m = f.querySelector('.msg'); b.disabled = true; m.textContent = '보내는 중...'; try { await gb(data); m.textContent = ''; done?.(); await loadGB(); } catch (e) { m.textContent = e.message; } b.disabled = false; };
+const mini = (label, input, data) => el('form', { class: 'gbf', onsubmit: e => { e.preventDefault(); send(e.target, data(e.target)); } }, input, el('button', { class: 'btn', text: label }), el('p', { class: 'msg', role: 'alert' }));
+const post = p => {
+  const slot = el('div'), put = x => { slot.replaceChildren(...(slot.firstChild?.dataset.k === x.dataset.k ? [] : [x])); slot.querySelector('input,textarea,.btn')?.focus(); };
+  const del = () => { const f = mini(GB.owner ? '정말 지우기' : '지우기', GB.owner ? null : el('input', { type: 'password', name: 'pw', required: '', placeholder: '글 쓸 때 적은 비밀번호', 'aria-label': '비밀번호', autocomplete: 'off' }), f => ({ action: 'delete', id: p.id, password: f.pw?.value })); f.dataset.k = 'd'; put(f); };
+  const re = () => { const f = mini('답글 저장', el('textarea', { name: 'text', maxlength: 1000, 'aria-label': '답글', placeholder: '비우고 저장하면 답글이 지워져요' }, p.reply?.text || ''), f => ({ action: 'reply', id: p.id, text: f.text.value })); f.dataset.k = 'r'; put(f); };
+  return el('article', { class: 'post', id: 'p-' + p.id }, el('h3', {}, p.name, el('span', { text: day(new Date(p.date)) }), p.secret ? el('span', { text: '비밀글' }) : null),
+    el('div', { class: 'b' + (p.text == null ? ' lock' : ''), text: p.text ?? '주인만 볼 수 있는 비밀글이에요.' }),
+    p.reply ? el('div', { class: 're' }, el('b', { text: '주인' }), el('div', { class: 'b', text: p.reply.text ?? '비밀 답글이에요.' })) : null,
+    el('div', { class: 'tools' }, GB.owner ? el('button', { class: 'del', type: 'button', text: '답글', onclick: re }) : null, el('button', { class: 'del', type: 'button', text: '지우기', onclick: del })), slot);
 };
+const entries = () => { const box = $('#gb'); if (!box) return; const note = { wait: '방명록을 불러오는 중이에요...', err: GB.msg }[GB.state] || (GB.list.length ? '' : '아직 글이 없어요. 첫 번째로 흔적을 남겨주세요!');
+  box.replaceChildren(...(note ? [el('p', { class: 'note', text: note })] : GB.list.map(post))); const id = page()[1]; if (id) document.getElementById('p-' + id)?.scrollIntoView({ block: 'center' }); };
+const words = () => $('#recentg').replaceChildren(...(GB.list.length ? GB.list.slice(0, 4).map(x => el('li', {}, el('a', { href: '#guestbook-' + x.id, text: `${x.name}: ${x.text == null ? '비밀글' : x.text.slice(0, 18)}` }))) : [el('li', {}, el('a', { href: '#guestbook', text: '방명록 남기러 가기' }))]));
+
 const VIEW = {
   home: () => {                                                       // 캐릭터와 겹치는 아래 4줄은 글을 짧게 감싼다
     const n = Math.max(LINKS.length, 6), nar = i => i >= n - 4;
@@ -477,25 +499,26 @@ const VIEW = {
   widget: () => VIEW.home(),                                          // 모바일 전용: 위젯 칸은 css 에서 보여줌
   profile: () => card('profile', '프로필', el('div', { class: 'pf' }, el('img', { src: doll(), alt: '내 캐릭터' }), el('dl', {}, ...S.profile.map(({ label: k, value: v }) => el('div', {}, el('dt', { text: k }), el('dd', { text: v })))))),
   guestbook: () => card('guest', '방명록',
-    el('form', { class: 'write', onsubmit: e => { e.preventDefault(); save('guest', e.target); } },
-      field('이름', el('input', { name: 'name', required: '', maxlength: 16 })), field('남길 말', el('textarea', { name: 'body', required: '', maxlength: 500 })), el('button', { class: 'btn', text: '흔적 남기기' })),
-    ...(guests().length ? guests().map(p => post(p, 'guest')) : [el('p', { class: 'note', text: '아직 글이 없어요. 첫 번째로 흔적을 남겨주세요!' })])),
+    el('form', { class: 'write', onsubmit: e => { e.preventDefault(); const f = e.target, v = k => f.elements[k].value; send(f, { action: 'add', name: v('name'), password: v('password'), text: v('body'), secret: f.elements.secret.checked, website: v('website') }, () => { f.reset(); store.set('draft-guestbook', {}); }); } },
+      el('div', { class: 'r' }, field('이름', el('input', { name: 'name', required: '', maxlength: 16 })), field('비밀번호 (지울 때 써요)', el('input', { type: 'password', name: 'password', required: '', minlength: 4, maxlength: 50, autocomplete: 'new-password' }))),
+      field('남길 말', el('textarea', { name: 'body', required: '', maxlength: 500 })), el('input', { class: 'hp', name: 'website', tabindex: -1, autocomplete: 'off', 'aria-hidden': 'true' }),
+      el('label', { class: 'sec' }, el('input', { type: 'checkbox', name: 'secret' }), '비밀글 (주인만 볼 수 있어요)'), el('button', { class: 'btn', text: '흔적 남기기' }), el('p', { class: 'msg', role: 'alert' })),
+    el('div', { id: 'gb' })),
   favorite: () => card('favorite', '즐겨찾기', el('div', { class: 'fav' }, ...LINKS.map((l, i) => el('a', { href: l.url, target: '_blank', rel: 'noopener' }, img(`assets/icons/li-candy${'abcdefg'[i % 7]}.png`), el('span', {}, el('b', { text: l.name }), el('span', { text: l.desc })))))),
 };
 
 /* ---------- 그리기 ---------- */
 const page = () => { const [p, id] = location.hash.slice(1).split('-'); return [MENU.some(m => m.id === p) ? p : 'home', id]; };
 function draw() {
-  const [p, id] = page();
+  const [p] = page();
   root.dataset.skin = theme; root.dataset.kind = THEMES[theme].kind; root.dataset.side = S.characterSide || 'right'; root.dataset.page = p;
   $('#main').replaceChildren(VIEW[p]());
   const f = $('.write'), key = 'draft-' + p;                       // 쓰다 만 글 되살리기
-  if (f) { for (const [k, v] of Object.entries(store.get(key, {}))) if (f.elements[k]) f.elements[k].value = v; f.oninput = () => store.set(key, Object.fromEntries(new FormData(f))); }
+  if (f) { for (const k of ['name', 'body']) f.elements[k].value = store.get(key, {})[k] || ''; f.oninput = () => store.set(key, { name: f.elements.name.value, body: f.elements.body.value }); }   // 비밀번호는 저장하지 않음
   document.querySelectorAll('[data-doll]').forEach(i => i.src = S.characterFace ? A(S.characterFace) : doll());
   document.querySelectorAll('#menu a').forEach(a => a.hash === '#' + p ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('#moodline').textContent = S.mood;
-  $('#recentg').replaceChildren(...(guests().length ? guests().slice(0, 4).map(x => el('li', {}, el('a', { href: '#guestbook-' + x.id, text: `${x.name}: ${x.body.slice(0, 18)}` }))) : [el('li', {}, el('a', { href: '#guestbook', text: '방명록 남기러 가기' }))]));
-  if (id) document.getElementById('p-' + id)?.scrollIntoView({ block: 'center' });
+  if (p === 'guestbook') entries();
 }
 addEventListener('hashchange', () => { draw(); if (!page()[1]) { $('#main').focus({ preventScroll: true }); if (innerWidth < 1000 || scrollY > 300) $('#menu').scrollIntoView(); } });
 
@@ -544,7 +567,8 @@ $('#blood').append(...['A', 'B', 'O', 'AB'].map(b => el('button', { class: 'btn'
 { const pop = (x, y) => { if (calm.matches) return; const i = el('img', { class: 'pop', alt: '', src: A(Math.random() < .5 ? 'assets/stickers/my-clover.png' : 'assets/stickers/my-bow.png'), style: `left:${x - 12}px;top:${y - 12}px;--dx:${Math.random() * 80 - 40}px` }); document.body.append(i); setTimeout(() => i.remove(), 900); };
   addEventListener('click', e => { if (e.clientX || e.clientY) for (let k = 0; k < 5; k++) pop(e.clientX + k * 6 - 12, e.clientY); });
   let last = 0; addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.timeStamp - last > 220) { last = e.timeStamp; pop(e.clientX, e.clientY + 14); } }); }
-draw();
+draw(); words();
+if (MENU.some(m => m.id === 'guestbook') || WID.some(w => w.id === 'word')) loadGB();
 })();
 </script>
 </body>

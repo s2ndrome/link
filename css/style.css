@@ -159,6 +159,11 @@ dialog::backdrop{background:var(--tile);opacity:.85}#zoomimg{display:block;margi
 [data-skin=lacepink] .tint{filter:hue-rotate(135deg) saturate(.85)}
 @keyframes flapl{50%{transform:rotate(6deg)}}@keyframes flapr{50%{transform:rotate(-6deg)}}.wing.l{transform-origin:100% 80%;animation:flapl .9s steps(2) infinite}.wing.r{transform-origin:0 80%;animation:flapr .9s steps(2) infinite}
 
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px}.write .sec{display:flex;align-items:center;gap:6px}.write .sec input{width:auto}.msg{color:#c2255c;min-height:1.2em;margin-top:4px}
+.post .tools .del{position:static}.post:has(.tools){padding-bottom:8px}
+.post .tools{display:flex;justify-content:flex-end;gap:10px}.post .lock{color:var(--sub);opacity:.8}.re{margin:8px;padding:8px 10px;background:var(--pale);border:1px dashed var(--ln)}.re .b{padding:0}
+.gbf{display:flex;flex-wrap:wrap;gap:6px;padding:8px}.gbf input,.gbf textarea{flex:1 1 180px;min-width:0;border:1px solid var(--ln);background:#fff;padding:6px;font:inherit;color:inherit}.gbf .msg{flex:1 1 100%}
+
 /* 위젯 넘김 버튼: 좁은 화면에서만 */
 .wtabs{display:none}
 
