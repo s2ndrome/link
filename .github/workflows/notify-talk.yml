@@ -1,0 +1,27 @@
+# main 에 올리면 talk 에 알려서 zzun.world 를 다시 배포하게 함
+#   비밀: TALK_DISPATCH_TOKEN (talk 저장소의 Contents 쓰기)
+#   관리자에서 저장한 글과 사진은 배포 없이 바로 보이므로 그것만 바뀌면 건너뜀
+name: notify-talk
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['js/config.js', 'assets/upload/**', 'preview.html', 'api/**', 'vercel.json', 'tools/**']
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: notify-talk
+  cancel-in-progress: true
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: talk 에 알리기
+        env:
+          TOKEN: ${{ secrets.TALK_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "::warning::TALK_DISPATCH_TOKEN 비밀이 아직 없어서 zzun.world 자동 배포를 건너뛰어요"; exit 0; fi
+          code=$(curl -sS -m 30 --retry 2 -o /tmp/out -w '%{http_code}' -X POST "https://api.github.com/repos/$GITHUB_REPOSITORY_OWNER/talk/dispatches" \
+            -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" -d '{"event_type":"site-updated"}')
+          if [ "$code" != 204 ]; then echo "::error::talk 에 알리지 못했어요 ($code). 토큰이 만료됐거나 talk 의 Contents 쓰기 권한이 없어요"; exit 1; fi
+          echo "talk 배포를 시작했어요"
