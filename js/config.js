@@ -214,5 +214,13 @@ window.SITE = {
     "s": 1.23,
     "x": 0,
     "y": 0
-  }
+  },
+  "charTaps": [
+    {
+      "img": "assets/upload/char-my1vewq4v.webp",
+      "text": "",
+      "size": 1.02
+    }
+  ],
+  "charBack": "auto"
 };
