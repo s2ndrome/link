@@ -222,5 +222,5 @@ window.SITE = {
       "size": 1.02
     }
   ],
-  "charBack": "auto"
+  "charBack": "stay"
 };
